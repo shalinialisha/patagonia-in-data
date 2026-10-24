@@ -1,0 +1,301 @@
+"""Run the pipeline: python -m pipeline.cli fetch | compute | all
+
+fetch    make sure every API response we need is cached in data/raw/
+         (only missing ones are requested)
+compute  build data/processed/ from the cache alone; never touches the network
+all      fetch, then compute
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+from pipeline import cache, daylight, elevation, osm, weather
+from pipeline.geo import haversine_m, line_length_m, resample
+from pipeline.profile import profile_stats
+
+ROOT = Path(__file__).resolve().parent.parent
+CONFIG = ROOT / "config" / "trails.yaml"
+PROCESSED = ROOT / "data" / "processed"
+PHASE0_TOLERANCE_KM = 0.05  # warn if a line drifts from what you confirmed
+
+
+def load_config(path: Path = CONFIG) -> dict[str, Any]:
+    return yaml.safe_load(path.read_text())
+
+
+# --- trails -----------------------------------------------------------------
+
+
+def _profiled_segment(
+    name: str, ways: dict[int, list], start: list[float], end: list[float], settings: dict[str, Any]
+) -> dict[str, Any]:
+    """Line, 25 m samples, elevations and stats for one start→end segment."""
+    found = osm.trail_line(ways, tuple(start), tuple(end))
+    line = found["points"]
+    samples = resample(line, settings["resample_m"])
+    heights = elevation.fetch_elevations(name, [(lat, lon) for lat, lon, _ in samples])
+    length_m = line_length_m(line)
+    return {
+        "length_km": round(length_m / 1000, 3),
+        "start_snap_m": round(found["start_snap_m"], 1),
+        "end_snap_m": round(found["end_snap_m"], 1),
+        "line": [[round(lat, 7), round(lon, 7)] for lat, lon in line],
+        # [lat, lon, metres from start, elevation m]
+        "samples": [
+            [round(lat, 6), round(lon, 6), round(d, 1), h]
+            for (lat, lon, d), h in zip(samples, heights)
+        ],
+        "stats": profile_stats(heights, settings["smooth_window"], settings["gain_threshold_m"]),
+    }
+
+
+def build_trail(trail: dict[str, Any], region: dict[str, Any], settings: dict[str, Any]) -> dict[str, Any]:
+    record = osm.fetch_region(trail["region"], region["search_area"])
+    elements = record["response"]["elements"]
+    cfg = trail["osm"]
+    out: dict[str, Any] = {
+        "id": trail["id"],
+        "name": trail["name"],
+        "region": trail["region"],
+        "region_name": region["name"],
+        "start": trail["start"],
+        "end": trail["end"],
+        "profile": trail["profile"],
+        "osm_refs": {k: v for k, v in cfg.items() if k not in ("start", "end", "extensions")},
+        "official": trail.get("official"),
+        "sources": {"osm_fetched_at": record["fetched_at"]},
+        "warnings": [],
+    }
+
+    if not trail["profile"]:
+        # Map-only piece: every walkway near the given point, no elevation.
+        ways = osm.ways_near(elements, tuple(cfg["within_m_of"]), cfg["within_m"])
+        tags = {e["id"]: e.get("tags", {}) for e in elements if e["type"] == "way"}
+        out["ways"] = [
+            {
+                "id": wid,
+                "name": tags[wid].get("name"),
+                "highway": tags[wid].get("highway"),
+                "points": [[round(lat, 7), round(lon, 7)] for lat, lon in pts],
+            }
+            for wid, pts in sorted(ways.items())
+        ]
+        out["total_way_km"] = round(sum(line_length_m(p) for p in ways.values()) / 1000, 3)
+        return out
+
+    main = _profiled_segment(
+        f"openmeteo/elevation/{trail['id']}",
+        osm.candidate_ways(elements, cfg), cfg["start"], cfg["end"], settings,
+    )
+    out.update(main)
+    # Posters print the OSM one-way distance; round trip is simply twice it.
+    out["round_trip_km"] = round(2 * main["length_km"], 3)
+    if abs(main["length_km"] - cfg["phase0_km"]) > PHASE0_TOLERANCE_KM:
+        out["warnings"].append(f"length {main['length_km']} km differs from Phase 0 ({cfg['phase0_km']} km)")
+
+    out["extensions"] = []
+    for ext in cfg.get("extensions", []):
+        seg = _profiled_segment(
+            f"openmeteo/elevation/{trail['id']}__{ext['id']}",
+            osm.candidate_ways(elements, ext), ext["start"], ext["end"], settings,
+        )
+        if abs(seg["length_km"] - ext["phase0_km"]) > PHASE0_TOLERANCE_KM:
+            out["warnings"].append(f"{ext['id']} {seg['length_km']} km differs from Phase 0 ({ext['phase0_km']} km)")
+        out["extensions"].append({"id": ext["id"], "name": ext["name"], "style": ext["style"], **seg})
+    out["sources"]["elevation"] = "Open-Meteo Elevation API (Copernicus DEM GLO-90)"
+    return out
+
+
+# --- weather ----------------------------------------------------------------
+
+
+def weather_points(config: dict[str, Any]) -> list[dict[str, Any]]:
+    """One point per distinct trailhead in regions that have weather."""
+    points: dict[tuple[float, float], dict[str, Any]] = {}
+    for t in config["trails"]:
+        region = config["regions"][t["region"]]
+        if not region.get("weather") or not t["profile"]:
+            continue
+        key = tuple(t["osm"]["start"])
+        if key not in points:
+            points[key] = {
+                "id": t["id"] + "_start",
+                "label": t["start"],
+                "lat": key[0],
+                "lon": key[1],
+                "region": t["region"],
+                "timezone": region["timezone"],
+                "trails": [],
+            }
+        points[key]["trails"].append(t["id"])
+    return list(points.values())
+
+
+def build_weather(point: dict[str, Any], settings: dict[str, Any]) -> dict[str, Any]:
+    w = settings["weather"]
+    record = weather.fetch_daily(
+        f"openmeteo/weather/{point['id']}_{w['model']}",
+        point["lat"], point["lon"], str(w["start"]), str(w["end"]),
+        point["timezone"], model=w["model"],
+    )
+    r = record["response"]
+    return {
+        **point,
+        "model": w["model"],
+        "grid_lat": r["latitude"],
+        "grid_lon": r["longitude"],
+        "grid_distance_km": round(haversine_m(point["lat"], point["lon"], r["latitude"], r["longitude"]) / 1000, 1),
+        "elevation_used_m": r["elevation"],
+        "units": r["daily_units"],
+        "note": "Reanalysis: regional climate pattern, not a forecast.",
+        "fetched_at": record["fetched_at"],
+        "month": w["month"],
+        **weather.summarize_month(r, w["month"]),
+    }
+
+
+# --- daylight ---------------------------------------------------------------
+
+
+def build_daylight(config: dict[str, Any]) -> dict[str, Any]:
+    s = config["settings"]["daylight"]
+    out: dict[str, Any] = {"placeholder_dates": s["placeholder"], "regions": {}}
+    for rid, region in config["regions"].items():
+        trail = next(t for t in config["trails"] if t["region"] == rid)
+        lat, lon = trail["osm"]["start"] if "start" in trail["osm"] else trail["osm"]["within_m_of"]
+        out["regions"][rid] = {
+            "name": region["name"],
+            "point": [lat, lon],
+            "point_from": f"{trail['id']} start",
+            "timezone": region["timezone"],
+            "days": [daylight.day(lat, lon, d, region["timezone"]) for d in daylight.date_range(s["start"], s["end"])],
+        }
+    return out
+
+
+# --- summary table ------------------------------------------------------------
+
+
+def summary_markdown(trails: list[dict[str, Any]], weather_out: list[dict[str, Any]]) -> str:
+    lines = [
+        "# Pipeline summary",
+        "",
+        f"Generated {dt.date.today().isoformat()} by `python -m pipeline.cli compute`. Distances are one-way along OSM lines.",
+        "Gain: raw = every 25 m step; smoothed = 5-point (~100 m) moving average first; threshold = ignore wiggles under 5 m.",
+        "",
+        "| Trail | OSM km | Round trip km | Official km (from) | OSM vs official | Start m | End m | Min–max m | Net m | Gain raw / smoothed / threshold m | Official level m |",
+        "|---|---|---|---|---|---|---|---|---|---|---|",
+    ]
+
+    def row(name: str, seg: dict[str, Any], off_km: float | None, off_from: str, level: Any) -> str:
+        st = seg["stats"]
+        diff = "" if off_km is None else f"{(seg['length_km'] - off_km) / off_km:+.0%}"
+        rt = f"{2 * seg['length_km']:.2f}"
+        return (
+            f"| {name} | {seg['length_km']:.2f} | {rt} | {'' if off_km is None else off_km} ({off_from}) | {diff} "
+            f"| {st['start_m']:.0f} | {st['end_m']:.0f} | {st['min_m']:.0f}–{st['max_m']:.0f} | {st['net_m']:+.0f} "
+            f"| {st['gain_raw_m']:.0f} / {st['gain_smoothed_m']:.0f} / {st['gain_threshold_m']:.0f} | {level or ''} |"
+        )
+
+    for t in trails:
+        if not t["profile"]:
+            continue
+        off = t.get("official") or {}
+        lines.append(row(t["name"], t, off.get("km_one_way"), off.get("from", ""), off.get("level_m")))
+        for ext in t.get("extensions", []):
+            # Official Maestri figure is total from town, so compare main + extension.
+            combined = {
+                "length_km": t["length_km"] + ext["length_km"],
+                "stats": {**ext["stats"], "start_m": t["stats"]["start_m"],
+                          "min_m": min(t["stats"]["min_m"], ext["stats"]["min_m"]),
+                          "max_m": max(t["stats"]["max_m"], ext["stats"]["max_m"]),
+                          "net_m": ext["stats"]["end_m"] - t["stats"]["start_m"],
+                          **{k: t["stats"][k] + ext["stats"][k] for k in ("gain_raw_m", "gain_smoothed_m", "gain_threshold_m")}},
+            }
+            lines.append(row(f"{t['name']} + {ext['name']}", combined, off.get("maestri_km_one_way"), off.get("from", ""), off.get("maestri_level_m")))
+
+    for t in trails:
+        if not t["profile"]:
+            lines += ["", f"{t['name']}: map-only, {len(t['ways'])} walkway ways, {t['total_way_km']:.2f} km of walkway in total."]
+
+    warnings = [f"- {t['name']}: {w}" for t in trails for w in t.get("warnings", [])]
+    lines += ["", "## Warnings", "", *(warnings or ["None."])]
+
+    lines += [
+        "",
+        "## Weather (January, ERA5, regional climate pattern — not a forecast)",
+        "",
+        "Trailheads in the same ERA5 grid cell share the same wind data; the Wind poster should show each cell once.",
+        "",
+        "| Trailhead | Grid point (km away) | Days | Gust median / p90 / max km/h | Days gust ≥60 / ≥80 | Wind max median km/h | Temp max median °C | Temp min median °C | Wet days ≥1 mm | Mean dominant direction (steadiness) |",
+        "|---|---|---|---|---|---|---|---|---|---|",
+    ]
+    for w in weather_out:
+        g = w["wind_gusts_10m_max_kmh"]
+        lines.append(
+            f"| {w['label']}{' (same cell as ' + ', '.join(w['shares_grid_with']) + ')' if w['shares_grid_with'] else ''} "
+            f"| {w['grid_lat']}, {w['grid_lon']} ({w['grid_distance_km']}) | {w['days']} "
+            f"| {g['median']} / {g['p90']} / {g['max']} | {w['gust_days_ge_60kmh']} / {w['gust_days_ge_80kmh']} "
+            f"| {w['wind_speed_10m_max_kmh']['median']} | {w['temperature_2m_max_c']['median']} | {w['temperature_2m_min_c']['median']} "
+            f"| {w['wet_days_ge_1mm']} | {w['dominant_direction_mean_deg']}° ({w['dominant_direction_steadiness']}) |"
+        )
+    return "\n".join(lines) + "\n"
+
+
+# --- main -------------------------------------------------------------------
+
+
+def build(config: dict[str, Any], write: bool) -> None:
+    settings = config["settings"]
+    trails = [build_trail(t, config["regions"][t["region"]], settings) for t in config["trails"]]
+    weather_out = [build_weather(p, settings) for p in weather_points(config)]
+    # Trailheads a few km apart can fall in the same ~25 km ERA5 cell; then
+    # their numbers are the same data and a poster shouldn't count them twice.
+    for w in weather_out:
+        w["shares_grid_with"] = [
+            o["id"] for o in weather_out
+            if o is not w and (o["grid_lat"], o["grid_lon"]) == (w["grid_lat"], w["grid_lon"])
+        ]
+    if not write:
+        return
+    day_out = build_daylight(config)
+
+    def dump(rel: str, obj: Any) -> None:
+        path = PROCESSED / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(obj, ensure_ascii=False, separators=(",", ":")) + "\n")
+
+    for t in trails:
+        dump(f"trails/{t['id']}.json", t)
+    for w in weather_out:
+        dump(f"weather/{w['id']}.json", w)
+    dump("daylight.json", day_out)
+    (PROCESSED / "summary.md").write_text(summary_markdown(trails, weather_out))
+    for t in trails:
+        for msg in t.get("warnings", []):
+            print(f"WARNING {t['id']}: {msg}")
+    print(f"wrote {len(trails)} trails, {len(weather_out)} weather points, daylight, summary.md to {PROCESSED}")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("command", choices=["fetch", "compute", "all"])
+    args = parser.parse_args()
+    config = load_config()
+    if args.command in ("fetch", "all"):
+        cache.set_offline(False)
+        build(config, write=False)
+    if args.command in ("compute", "all"):
+        cache.set_offline(True)
+        build(config, write=True)
+
+
+if __name__ == "__main__":
+    main()

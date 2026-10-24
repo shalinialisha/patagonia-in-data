@@ -13,6 +13,22 @@
 #     `start_ref` / `end_ref`); the line is the shortest path between them.
 #   phase0_km: one-way length measured in Phase 0, kept as a check.
 #   extensions: optional add-on segments drawn dashed on posters.
+#   official: the park's published figure, copied from docs/data-notes.md.
+#     Printed in the credit notes only; posters show the OSM distance.
+
+settings:
+  resample_m: 25              # spacing of points along each line
+  smooth_window: 5            # points in the moving average (5 x 25 m ~ 100 m)
+  gain_threshold_m: 5         # ignore ups and downs smaller than this
+  daylight:
+    start: 2027-01-01         # PLACEHOLDER dates until the itinerary is fixed
+    end: 2027-01-31
+    placeholder: true
+  weather:
+    model: era5               # pinned; era5_land has no wind here (decisions.md)
+    start: 2017-01-01         # last 10 Januaries: 2017-2026
+    end: 2026-01-31
+    month: 1
 
 regions:
   el_chalten:
@@ -21,18 +37,21 @@ regions:
     park: Parque Nacional Los Glaciares
     timezone: America/Argentina/Rio_Gallegos   # UTC−3, no DST
     search_area: [-49.37, -73.10, -49.22, -72.86]
+    weather: true                              # weather at each trailhead
   torres_del_paine:
     name: Torres del Paine
     country: Chile
     park: Parque Nacional Torres del Paine
     timezone: America/Punta_Arenas             # UTC−3, no DST
     search_area: [-51.10, -73.30, -50.90, -72.80]
+    weather: true                              # weather at each trailhead
   el_calafate:
     name: El Calafate (Perito Moreno)
     country: Argentina
     park: Parque Nacional Los Glaciares
     timezone: America/Argentina/Rio_Gallegos
     search_area: [-50.50, -73.08, -50.44, -72.98]
+    weather: false                             # map-only companion piece
 
 trails:
   - id: laguna_de_los_tres
@@ -42,6 +61,12 @@ trails:
     end: Laguna de los Tres
     search_terms: ["Laguna de los Tres", "Fitz Roy", "Fitz-Roy", "Río Blanco", "Poincenot"]
     profile: true
+    official:
+      km_one_way: 10
+      level_m: 750
+      from: trail start in El Chaltén
+      source: APN, Los Glaciares North Zone trail brochure (info updated Dec 2017)
+      url: https://argentina.gob.ar/sites/default/files/2019/06/folleto_senderos_zona_norte_pnlg_ingles_2024.pdf
     osm:
       network: relation
       relation: 4485261          # "Sendero Laguna de los Tres"
@@ -59,6 +84,14 @@ trails:
     end: Laguna Torre lake viewpoint (Mirador Maestri as an optional dashed extension)
     search_terms: ["Laguna Torre", "Cerro Torre", "Maestri"]
     profile: true
+    official:
+      km_one_way: 10
+      level_m: 250
+      from: trail start in El Chaltén
+      source: APN, Los Glaciares North Zone trail brochure (info updated Dec 2017)
+      url: https://argentina.gob.ar/sites/default/files/2019/06/folleto_senderos_zona_norte_pnlg_ingles_2024.pdf
+      maestri_km_one_way: 12   # to Maestri Viewpoint, same brochure
+      maestri_level_m: 300
     osm:
       network: relation
       relation: 9051398          # "Senda Laguna Torre"
@@ -66,7 +99,7 @@ trails:
       start_ref: relation end near node 2031899561 "Laguna Torre Trailhead"
       end: [-49.3302266, -72.9890107]
       end_ref: relation end, 15 m from node 4753539121 "Mirador Laguna Torre"
-      phase0_km: 8.73
+      phase0_km: 8.76            # full relation; Phase 0 table said 8.73 (measured from 30 m inside)
       extensions:
         - id: mirador_maestri
           name: Mirador Maestri (optional)
@@ -75,7 +108,7 @@ trails:
           start: [-49.3302266, -72.9890107]
           end: [-49.3180212, -73.0019686]
           end_ref: point on way 650622039, 25 m from node 568240369 "Mirador Maestri"
-          phase0_km: 1.94        # 10.67 total minus 8.73
+          phase0_km: 1.91        # 10.67 total minus 8.76
 
   - id: base_de_las_torres
     name: Base of the Towers
@@ -84,6 +117,11 @@ trails:
     end: Mirador Las Torres
     search_terms: ["Base Torres", "Base de las Torres", "Mirador Las Torres", "Chileno", "Ascencio", "Welcome"]
     profile: true
+    official:
+      km_one_way: 9.4
+      from: Hotel Las Torres (not the Welcome Center)
+      source: CONAF, sum of sections Hotel Las Torres–Refugio Chileno (5), Refugio Chileno–Guardería Torres (3), Guardería Torres–Mirador Base Torres (1,4)
+      url: https://www.conaf.cl/parques/parque-nacional-torres-del-paine/
     osm:
       network: region            # W Trek stage "Las Torres a Chileno" + unnamed paths
       start: [-50.96518, -72.86348]
@@ -99,6 +137,11 @@ trails:
     end: Mirador Británico
     search_terms: ["Valle Francés", "Valle Frances", "Británico", "Britanico", "Italiano", "Francés"]
     profile: true
+    official:
+      km_one_way: 12.9
+      from: Paine Grande
+      source: CONAF, sum of sections Paine Grande–Guardería Italiano (7,5), Guardería Italiano–Mirador Británico (5,4)
+      url: https://www.conaf.cl/parques/parque-nacional-torres-del-paine/
     osm:
       network: region            # "Campamento Italiano a Paine Grande" + "Valle del Francés"
       start: [-51.07265, -73.09378]
@@ -114,6 +157,11 @@ trails:
     end: Mirador Grey (the viewpoint, not Refugio Grey)
     search_terms: ["Grey", "Lago Grey", "Mirador Grey", "Glaciar Grey"]
     profile: true
+    official:
+      km_one_way: 11
+      from: Paine Grande, to Guardería Grey (not Mirador Grey)
+      source: CONAF, section Guardería Grey–Guardería Paine Grande
+      url: https://www.conaf.cl/parques/parque-nacional-torres-del-paine/
     osm:
       network: region            # "Campamento Grey a Paine Grande"
       start: [-51.07265, -73.09378]
