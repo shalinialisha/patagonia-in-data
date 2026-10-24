@@ -129,7 +129,7 @@ function rowBaselines() {
       return;
     }
     let base = out[i - 1] + labelHeight(t, row.route) + inch(LABEL_GAP);
-    if (isFirstOfRegion(i)) base += headingHeight() + inch(0.35);
+    if (isFirstOfRegion(i)) base += regionHeadingHeight() + inch(0.35);
     for (let j = 0; j < i; j++) {
       base = Math.max(base, out[j] + maxRise(t, trails[ROWS[j].id]) + inch(RIDGE_CLEARANCE));
     }
@@ -189,30 +189,8 @@ function drawHeader() {
   );
 }
 
-// Region heading: a rule, the region name, then park and country (no
-// measuring). Both colour versions use it.
-const HEADING_NAME_PT = 16;
-function headingHeight() {
-  return pt(10) * 1.5 + pt(HEADING_NAME_PT) + pt(8);
-}
-
 function drawRegionHeader(t, bottom) {
-  const nameSize = HEADING_NAME_PT;
-  noStroke();
-  textAlign(LEFT, BASELINE);
-  fill(PALETTE.muted);
-  textStyle(NORMAL);
-  textSize(pt(10));
-  text(`${t.park}, ${t.country}`, inch(MARGIN), bottom);
-  fill(PALETTE.ink);
-  textStyle(BOLD);
-  textSize(pt(nameSize));
-  text(t.region_name.toUpperCase(), inch(MARGIN), bottom - pt(10) * 1.5);
-  stroke(PALETTE.ink);
-  strokeWeight(1);
-  const ruleY = bottom - headingHeight();
-  line(inch(MARGIN), ruleY, inch(MARGIN + LABEL_W), ruleY);
-  textStyle(NORMAL);
+  regionHeading(t, inch(MARGIN), bottom, LABEL_W);
 }
 
 // --- Grid, scale bar and axis -------------------------------------------------

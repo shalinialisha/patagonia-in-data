@@ -87,6 +87,42 @@ function posterHeader(marginIn, title, subtitle, subtitleWidthIn) {
   return paragraph(subtitle, inch(marginIn), inch(1.95), subtitleWidthIn, 14);
 }
 
+// Region heading: a rule, the region name, then park and country, stacked
+// upward from `bottom` (no measuring). `t` is any trail of that region.
+const HEADING_NAME_PT = 16;
+function regionHeadingHeight() {
+  return pt(10) * 1.5 + pt(HEADING_NAME_PT) + pt(8);
+}
+
+function regionHeading(t, x, bottom, ruleWidthIn) {
+  noStroke();
+  textAlign(LEFT, BASELINE);
+  fill(PALETTE.muted);
+  textStyle(NORMAL);
+  textSize(pt(10));
+  text(`${t.park}, ${t.country}`, x, bottom);
+  fill(PALETTE.ink);
+  textStyle(BOLD);
+  textSize(pt(HEADING_NAME_PT));
+  text(t.region_name.toUpperCase(), x, bottom - pt(10) * 1.5);
+  stroke(PALETTE.ink);
+  strokeWeight(1);
+  const ruleY = bottom - regionHeadingHeight();
+  line(x, ruleY, x + inch(ruleWidthIn), ruleY);
+  textStyle(NORMAL);
+}
+
+// --- Geography -----------------------------------------------------------------------
+// Same Earth radius and formula as the Python pipeline (pipeline/geo.py).
+const EARTH_RADIUS_M = 6371008.8;
+function haversineM(lat1, lon1, lat2, lon2) {
+  const r = Math.PI / 180;
+  const a =
+    Math.sin(((lat2 - lat1) * r) / 2) ** 2 +
+    Math.cos(lat1 * r) * Math.cos(lat2 * r) * Math.sin(((lon2 - lon1) * r) / 2) ** 2;
+  return 2 * EARTH_RADIUS_M * Math.asin(Math.sqrt(a));
+}
+
 // --- Colours -------------------------------------------------------------------
 // Two colour schemes, picked with ?colors=tint or ?colors=ink in the URL.
 //   tint: each region's ridges filled with its own tint

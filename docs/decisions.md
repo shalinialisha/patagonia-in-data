@@ -6,6 +6,17 @@ Context, decision, alternatives, why. Newest first.
 
 None. Phase 1 summary checked by you on 2026-10-24; phase-1 merged into main.
 
+## 2026-10-24 — Phase 3: Line poster, first draft
+
+- **Layout:** 18 × 24 in. Two bands with region headings: El Chaltén (Laguna de los Tres, Laguna Torre + dashed Maestri), then Torres del Paine west to east (Grey, French Valley, Base of the Towers). Panels sit side by side for comparison, not in their real positions (the footnote says so).
+- **One true map scale, 1:45,000** (1 km = 0.875 in), chosen so the three Torres del Paine trails fit side by side in the margins. North up everywhere, with a 0–2 km scale bar and a north arrow.
+- **Projection:** flat map per trail; east-west km = degrees of longitude × 111.2 × cos(the trail's middle latitude). Same Earth radius as `pipeline/geo.py`. Over a trail's ~0.1° of latitude the cosine changes by about 0.1%.
+- **Geometry:** the OSM line exactly as stitched by the pipeline (not the 25 m samples). Each piece is coloured by the smoothed elevation at its middle, read from the samples by distance along the line (haversine, as in the pipeline).
+- **Dashes:** the dash pattern restarts on every short coloured piece and looked solid, so the Maestri extension is cut into dashes along its whole length, each dash coloured by its middle elevation.
+- **Marks:** start = open ring, end = filled dot (paper halo on both). Line weight 3 pt (`LINE_PT`, the marked tweak).
+- **Facts in the footnotes are computed from the data:** El Chaltén trailheads 1.1 km apart; French Valley and Grey share the Paine Grande start.
+- `regionHeading()` and `haversineM()` moved to the shared module; Range re-exported and checked unchanged.
+
 ## 2026-10-24 — Phase 3: plan and setup
 
 ### Agreed before starting
