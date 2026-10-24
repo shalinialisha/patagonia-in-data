@@ -1,0 +1,92 @@
+# Patagonia in Data — spec
+
+## 1. What we're building
+
+Generative posters of the hikes on my January 2027 Patagonia trip, made from open data **before** I go. After the trip, I add my own GPS tracks and turn the series into a portfolio piece.
+
+This is a fun creative-coding project and a warm-up for creative technologist work. I want to learn the drawing side properly (p5.js and SVG), not just get pictures.
+
+### Hikes (my trip isn't final; keep this list in `config/trails.yaml` so I can change it)
+
+- El Chaltén (Argentina): Laguna de los Tres (Fitz Roy); Laguna Torre
+- Torres del Paine (Chile): Base of the Towers (Mirador Las Torres); French Valley (Valle Francés); Grey Glacier
+- El Calafate: Perito Moreno Glacier walkways (short; may become a small companion piece)
+
+Trip window: roughly mid-December 2026 to mid-January 2027. **Before-trip posters done by Dec 15.**
+
+### Principles
+
+1. **Real data, honestly labeled.** Every poster has a small, legible credit line: data sources, dates, and "OpenStreetMap contributors". Don't fake a trail line or invent a number to make something prettier. If a trail isn't in OpenStreetMap the way we expect, tell me.
+2. **Print first.** Posters are designed at real print size (start at 18 × 24 in, 300 dpi, or vector) and exported as print-ready files; the screen is a preview.
+3. **Reproducible.** One command fetches the data (cached locally, with fetch dates) and one renders every poster.
+4. **Readable code for a learner.** Small sketches, commented in plain English, so I can change them myself.
+
+## 2. Data (all free; confirm details in Phase 0)
+
+| Layer | Source | Notes |
+|---|---|---|
+| Trail lines | OpenStreetMap via the Overpass API (`https://overpass-api.de/api/interpreter`) | Trails may be split into many ways or grouped into route relations. Find each trail by name in Phase 0 and show me what was found before using it. Follow the Overpass usage policy: few, cached queries. License: ODbL, credit "© OpenStreetMap contributors". |
+| Elevation | Open-Meteo Elevation API (`https://api.open-meteo.com/v1/elevation`) | Built on a global elevation model; accepts batches of coordinates. Verify the batch limit, resolution and attribution in Phase 0. Resample each trail to evenly spaced points (e.g., every 25 m) first. Alternative if it's too coarse: Copernicus 30 m tiles; ask before switching. |
+| Daylight | Computed from latitude, longitude and date | Use a small astronomy library (propose one; ask before adding). Sunrise, sunset, civil twilight for every trip day at each location. |
+| Weather | Open-Meteo Historical Weather API (`https://archive-api.open-meteo.com/v1/archive`) | Past Januaries (e.g., the last 10) at each trailhead: daily wind speed and gusts, temperature, precipitation. Verify parameters and attribution in Phase 0. These are climate patterns, not a forecast, and the posters must say so. |
+| My tracks (after trip) | GPX files I export from my phone | Kept in `data/gpx/`, never committed if they reveal where I stayed; ask me. |
+
+## 3. Posters (v1 set; I'll pick and refine)
+
+1. **Range:** every hike's elevation profile stacked top to bottom like a mountain range, same horizontal scale (km) so lengths compare. Name, distance and elevation gain beside each.
+2. **Line:** each trail drawn as a single line from above, from OSM, with elevation shown by line weight or color.
+3. **Daylight:** one ring per trip day: the night portion vs. daylight (these latitudes get very long January days), sunrise and sunset marked.
+4. **Wind:** a poster per region showing how windy past Januaries were at the trailheads.
+5. **Du Bois edition:** one of the above in the W.E.B. Du Bois 1900 palette (crimson, gold, black, tan on cream), tying to my dubois-charts project.
+
+After the trip: overlay my GPS tracks on the planned lines (where I went vs. the map), my pace on the elevation profiles, and dated notes.
+
+## 4. Architecture
+
+```
+patagonia-in-data/
+├── SPEC.md
+├── config/trails.yaml         # names, OSM search terms, trailhead coords, region
+├── pipeline/                  # Python: fetch, clean, compute → JSON
+│   ├── osm.py
+│   ├── elevation.py
+│   ├── daylight.py
+│   ├── weather.py
+│   └── cli.py                 # fetch | compute | all
+├── data/
+│   ├── raw/                   # cached API responses with fetch dates (gitignored)
+│   └── processed/             # JSON the sketches read (committed, small)
+├── sketches/                  # p5.js, one folder per poster
+│   ├── range/
+│   ├── line/
+│   ├── daylight/
+│   └── wind/
+├── export/                    # print files (gitignored)
+├── tests/
+└── docs/
+    ├── decisions.md
+    └── data-notes.md          # what each source is, its limits, attribution text
+```
+
+Stack: Python 3.12 with `uv` (`httpx`, `pyyaml`; propose the rest and ask). Drawing: p5.js loaded from a CDN, run with a local server. For print, export SVG where possible (propose how; ask before adding a library) or a high-resolution PNG at 300 dpi. **Ask before adding any dependency.**
+
+## 5. Phases
+
+**Phase 0 — Setup and find the trails.** Skeleton, `uv` project, `config/trails.yaml`. Make careful Overpass queries for each trail by name near its trailhead and show me what came back: names, OSM ids, total length vs. the published distance. One elevation call and one weather call to confirm the APIs. Log everything in `decisions.md`. **Stop: I confirm each trail.**
+
+**Phase 1 — Pipeline.** Fetch (cached), stitch each trail into one ordered line, resample, add elevation, compute distance and elevation gain, daylight for my trip dates, weather summaries. Tests run offline from saved responses. *Done when* `data/processed/` holds clean JSON for every trail and a summary table I can check against published trail stats.
+
+**Phase 2 — First poster (Range).** A p5.js sketch at print size, exported, with the credit line. Show me a PNG. Then iterate with me on type, color and spacing.
+
+**Phase 3 — The rest of the set.** Line, Daylight, Wind and the Du Bois edition, sharing one small style module (fonts, palette, credit line). *Done when* all print files are in `export/` by Dec 15.
+
+**Phase 4 — After the trip.** Import my GPX, overlay tracks, write a short portfolio page with the posters and the process.
+
+## 6. How we work together
+
+- **Start of each session:** read SPEC.md and `docs/decisions.md`; summarize; propose the plan for the phase; wait for my OK.
+- **Small steps.** Test after each change; commit at each green checkpoint. Never push unless I explicitly say so.
+- **Be polite to free APIs:** cache everything, few requests, a descriptive User-Agent.
+- **Show the picture.** Render a PNG and show me before calling any visual step done.
+- **Never invent data.** No made-up trail lines, distances, elevations or weather.
+- **Teach as you go.** Explain the p5.js and drawing ideas (coordinate systems, scales, map projection for small areas, resampling, print resolution) so I can make the next poster myself. Leave one small, clearly marked tweak in each sketch for me to try.
