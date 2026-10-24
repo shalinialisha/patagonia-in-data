@@ -30,6 +30,7 @@ Only include the parts a poster actually uses. Open-Meteo asks for a link to htt
 - Endpoint: `https://archive-api.open-meteo.com/v1/archive`.
 - Daily variables used: `temperature_2m_max`, `temperature_2m_min`, `precipitation_sum`, `wind_speed_10m_max`, `wind_gusts_10m_max`, `wind_direction_10m_dominant`. Wind in km/h (also `ms`, `mph`, `kn`). `timezone` set explicitly per region.
 - Datasets: ERA5 (0.25°, ~25 km), ERA5-Land (0.1°, ~11 km), ECMWF IFS (9 km, 2017+). Default `best_match` blends IFS HRES, ERA5 and ERA5-Land and the response does not say which was used.
+- **We pin `models=era5` for all 10 years.** A probe (2025-01-01→07, El Chaltén trailhead) returned null `wind_speed_10m_max` and `wind_gusts_10m_max` for `era5_land` and full values for `era5`. ERA5's nearest grid point was (−49.25, −73.00), ~11 km from the trailhead.
 - The probe returned a grid point ~8 km from the requested trailhead, and an `elevation` equal to the 90 m DEM value there. These are **regional climate patterns, not a forecast and not what a trail feels like**; reanalysis smooths out mountain gusts.
 - Wind direction is circular: never take a plain mean/median of degrees.
 - Source docs: https://open-meteo.com/en/docs/historical-weather-api
@@ -37,11 +38,13 @@ Only include the parts a poster actually uses. Open-Meteo asks for a link to htt
 
 ## Published trail distances
 
+**On posters:** print the OSM-measured one-way distance. The official figure and its source go in the credit notes (e.g. "Official: 10 km one-way, APN brochure, info updated Dec 2017").
+
 ### Los Glaciares (Parques Nacionales Argentina)
 
 Source: APN brochure "Los Glaciares National Park — North Zone", trail table
 https://argentina.gob.ar/sites/default/files/2019/06/folleto_senderos_zona_norte_pnlg_ingles_2024.pdf
-(Spanish edition: https://argentina.gob.ar/sites/default/files/2019/06/folleto_senderos_zona_norte_pnlg_espanol.pdf). Footer: "Información actualizada: Diciembre 2017".
+(Spanish edition: https://argentina.gob.ar/sites/default/files/2019/06/folleto_senderos_zona_norte_pnlg_espanol.pdf). **The figures date from 2017:** the footer says "Información actualizada: Diciembre 2017" even though the file is named 2024. Cite it as "APN, North Zone trail brochure (info updated Dec 2017)".
 
 The table's columns are "Duration one way (hs)", "Level (m)", "Distance (km)". Distances run from the trail start (a separate row gives 2 km from the Visitor Center to the start of the trails), so they are **one-way**.
 

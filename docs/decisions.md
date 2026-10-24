@@ -4,14 +4,23 @@ Context, decision, alternatives, why. Newest first.
 
 ## Open questions
 
-Awaiting confirmation (end of Phase 0, 2026-10-24):
+None open. Phase 1 plan pending approval.
 
-1. **Laguna de los Tres: Capri branch or bypass?** OSM relation r4485261 has one loop: the shortest line passes Laguna Capri campsite; a 1.6 km unnamed way (w650838008) bypasses it.
-2. **Laguna Torre: end at the lake viewpoint (8.73 km) or Mirador Maestri (10.67 km)?**
-3. **Which "Mirador Grey"?** Two OSM nodes share the name: n336095935 (near Refugio Grey, 11.65 km) and n4777902422 (≈2.7 km further north, 14.33 km). The W Trek relation ends ~250 m from the first.
-4. **Base of the Towers start:** Welcome Center (10.30 km, as requested) confirmed? The W Trek relation itself starts at Hotel Las Torres (8.78 km).
-5. **Weather model:** pin one model (proposal: `era5_land`, ~11 km, 1950→) for a consistent 10-year series instead of `best_match`?
-6. Each trail's OSM pieces (see Phase 0 log below).
+## 2026-10-24 — Phase 0: trail confirmation
+
+Confirmed by you; OSM pieces recorded in `config/trails.yaml` (`osm:` blocks).
+
+- **Laguna de los Tres:** relation r4485261 via Laguna Capri; the bypass way w650838008 is excluded.
+- **Laguna Torre:** ends at the lake viewpoint (8.73 km). The Mirador Maestri extension (w674139281 + w650622039, ~1.94 km) is kept as a separate **optional, dashed** segment.
+- **Grey:** ends at node 336095935 "Mirador Grey" near Refugio Grey (11.65 km). The northern n4777902422 is not used.
+- **Base of the Towers:** starts at the Welcome Center (10.30 km).
+- **Distances on posters:** print the OSM-measured one-way distance; the official figure and its source go in the credit notes. The APN table dates from Dec 2017 (noted in `data-notes.md`).
+- **Weather model: `era5` for all 10 years.**
+  - Context: `best_match` blends models and doesn't say which; you asked for one model, `era5_land` if it has gusts, else `era5`.
+  - Check: one probe request (#6, `models=era5,era5_land`, 2025-01-01→07, El Chaltén trailhead). `era5_land` returned null for both `wind_speed_10m_max` and `wind_gusts_10m_max`; `era5` returned both.
+  - Why: gusts matter most for the Wind poster, and only ERA5 gives them here.
+  - Trade-off: ERA5 is the coarser grid (0.25°, ~25 km); nearest point (−49.25, −73.00) is ~11 km from the trailhead. The poster's "regional climate pattern" label covers this.
+  - The Phase 0 `best_match` probe stays in `data/raw/` for reference only; Phase 1 fetches with `era5`.
 
 ## 2026-10-24 — Phase 0: setup, trail search, API checks
 
@@ -36,7 +45,7 @@ Awaiting confirmation (end of Phase 0, 2026-10-24):
 - Alternatives: one name query per trail (more requests, misses unnamed connectors).
 - Why: fewer requests, and it exposes connectors and alternatives a name search would hide.
 
-### Requests made (5 total, all cached in `data/raw/`)
+### Requests made (6 total, all cached in `data/raw/`)
 
 | # | API | What | Result |
 |---|---|---|---|
@@ -45,6 +54,7 @@ Awaiting confirmation (end of Phase 0, 2026-10-24):
 | 3 | Overpass | Perito Moreno box [-50.50, -73.08, -50.44, -72.98] | 119 ways, 14 nodes, 3 relations |
 | 4 | Open-Meteo Elevation | 5 OSM points | `[401, 750, 723, 1170, 864]` m |
 | 5 | Open-Meteo Archive | El Chaltén trailhead, 2017-01-01→2026-01-31, daily | 3318 days, 310 January days, nothing missing |
+| 6 | Open-Meteo Archive | Model probe `era5,era5_land`, 2025-01-01→07, wind max + gusts | era5: values; era5_land: all null |
 
 ### What OSM has, per trail (lengths are shortest path along the chosen ways, one-way, computed locally)
 
@@ -63,4 +73,4 @@ OSM vs official differences are within about ±15%. The Torre one is the largest
 ### Open-Meteo findings
 
 - Elevation: 100 coordinates per request; Copernicus GLO-90 (90 m). At 25 m resampling, ~4 requests per trail.
-- Weather: grid point returned (−49.385, −72.835) is ~8 km from the trailhead. January medians 2017–2026: daily max wind 16.2 km/h, max gust 53.6 km/h (max 91.4). `best_match` doesn't report the model used → open question 5.
+- Weather: grid point returned (−49.385, −72.835) is ~8 km from the trailhead. January medians 2017–2026: daily max wind 16.2 km/h, max gust 53.6 km/h (max 91.4). `best_match` doesn't report the model used → resolved: pin `era5` (see trail confirmation above).
