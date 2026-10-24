@@ -4,10 +4,24 @@ Context, decision, alternatives, why. Newest first.
 
 ## Open questions
 
-Awaiting your check of `data/processed/summary.md` (end of Phase 1, 2026-10-24):
+None. Phase 1 summary checked by you on 2026-10-24; phase-1 merged into main.
 
-1. **Which elevation-gain number goes on posters?** Raw, smoothed (~100 m window) and 5 m-threshold differ a lot (e.g. Grey: 1036 / 547 / 1001 m). See the Phase 1 notes below.
-2. **Wind poster framing:** given the gust ≈ 5× sustained-wind ratio in ERA5, lead with gust distributions (relative, labeled as model estimates) rather than absolute "wind speed"?
+## 2026-10-24 — After the Phase 1 check: elevation numbers and wind framing
+
+### No cumulative elevation gain on posters
+
+- Context: the three gain counts differ by up to nearly 2× (Grey: 1036 / 547 / 1001 m). With a 90 m surface model (tree tops, ice) sampled every 25 m, the number mostly reflects the counting method. The APN "level" figures match OSM **net** change, not gain.
+- Decision: posters print **start elevation, high point and net change**. The profile shows the ups and downs and is drawn from the **smoothed** line (5-point, ~100 m moving average), stored as the 5th column of each sample (`[lat, lon, m from start, raw m, smoothed m]`). All three gain numbers stay in `summary.md` for checking, with a note on why they aren't on posters.
+- Printed numbers are raw DEM values (`stats.start_m`, `max_m`, `net_m`); `max_index` points at the high-point sample. Smoothing keeps both ends, so start and net match the drawn line exactly. The high point can sit a few metres above the drawn peak (Laguna de los Tres 1187 vs 1182; Base of the Towers 884 vs 870).
+- Check render (not a poster): Laguna de los Tres raw vs smoothed, shown to you before Phase 2. The raw line steps in plateaus and jumps where 25 m samples cross 90 m grid cells. Those steps are what inflate raw gain.
+- Alternatives: pick one gain method and print it (rejected: the number depends on the method more than on the trail); threshold-tuned to match official figures (rejected: that's fitting, not measuring).
+
+### Wind: lead with gusts, as model estimates
+
+- Decision: the Wind poster leads with **daily max gusts**, labeled "model estimate (ERA5)", compared **across trailheads and days**, never presented as trail measurements.
+- New count: `gust_days_over_50kmh` (strictly over 50; ERA5 has days of exactly 50.0, which don't count), total and per year. Januaries 2017–2026, 310 days per cell: El Chaltén mountain cell 252, Paine Grande cell 230, Welcome Center cell 194.
+- **One shared cell counts once.** Both El Chaltén trailheads fall in ERA5 cell (−49.25, −73.0). Their wind, gusts, direction and rain are identical day by day. Only temperature differs (Open-Meteo adjusts it to each point's height). Each weather file now has `cell_id` and `cell_label`. `summary.md` shows one row per cell, with temperature in a separate table per trailhead. Posters group by `cell_id`.
+- **Rain label:** the El Chaltén cell's grid point is ~11 km NW of town, toward the mountains. Its rain is labeled "ERA5 mountain cell NW of El Chaltén (not the town)" (`settings.weather.cell_labels` in `config/trails.yaml`). The Torres del Paine cells have no plain-words label yet and show their coordinates.
 
 ## 2026-10-24 — Phase 1: pipeline
 

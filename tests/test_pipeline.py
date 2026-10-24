@@ -21,3 +21,8 @@ def test_laguna_de_los_tres_end_to_end(fixture_raw):
     st = out["stats"]
     assert st["gain_smoothed_m"] <= st["gain_threshold_m"] <= st["gain_raw_m"]
     assert out["official"]["km_one_way"] == 10
+    # Each sample also carries the smoothed height the posters draw;
+    # smoothing keeps both ends where the DEM put them.
+    assert all(len(s) == 5 for s in out["samples"])
+    assert out["samples"][0][4] == 401 and out["samples"][-1][4] == 1170
+    assert out["samples"][st["max_index"]][3] == st["max_m"]

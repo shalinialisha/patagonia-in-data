@@ -18,7 +18,7 @@ import yaml
 
 from pipeline import cache, daylight, elevation, osm, weather
 from pipeline.geo import haversine_m, line_length_m, resample
-from pipeline.profile import profile_stats
+from pipeline.profile import moving_average, profile_stats
 
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG = ROOT / "config" / "trails.yaml"
@@ -42,15 +42,17 @@ def _profiled_segment(
     samples = resample(line, settings["resample_m"])
     heights = elevation.fetch_elevations(name, [(lat, lon) for lat, lon, _ in samples])
     length_m = line_length_m(line)
+    # Posters draw this smoothed line; the raw DEM heights stay alongside it.
+    smoothed = moving_average(heights, settings["smooth_window"])
     return {
         "length_km": round(length_m / 1000, 3),
         "start_snap_m": round(found["start_snap_m"], 1),
         "end_snap_m": round(found["end_snap_m"], 1),
         "line": [[round(lat, 7), round(lon, 7)] for lat, lon in line],
-        # [lat, lon, metres from start, elevation m]
+        # [lat, lon, metres from start, elevation m, smoothed elevation m]
         "samples": [
-            [round(lat, 6), round(lon, 6), round(d, 1), h]
-            for (lat, lon, d), h in zip(samples, heights)
+            [round(lat, 6), round(lon, 6), round(d, 1), h, round(sm, 1)]
+            for (lat, lon, d), h, sm in zip(samples, heights, smoothed)
         ],
         "stats": profile_stats(heights, settings["smooth_window"], settings["gain_threshold_m"]),
     }
@@ -146,9 +148,12 @@ def build_weather(point: dict[str, Any], settings: dict[str, Any]) -> dict[str, 
         point["timezone"], model=w["model"],
     )
     r = record["response"]
+    cell_id = f"{r['latitude']},{r['longitude']}"
     return {
         **point,
         "model": w["model"],
+        "cell_id": cell_id,
+        "cell_label": w.get("cell_labels", {}).get(cell_id, f"ERA5 cell at {cell_id}"),
         "grid_lat": r["latitude"],
         "grid_lon": r["longitude"],
         "grid_distance_km": round(haversine_m(point["lat"], point["lon"], r["latitude"], r["longitude"]) / 1000, 1),
@@ -189,6 +194,10 @@ def summary_markdown(trails: list[dict[str, Any]], weather_out: list[dict[str, A
         "",
         f"Generated {dt.date.today().isoformat()} by `python -m pipeline.cli compute`. Distances are one-way along OSM lines.",
         "Gain: raw = every 25 m step; smoothed = 5-point (~100 m) moving average first; threshold = ignore wiggles under 5 m.",
+        "",
+        "**Gain is for checking only, not for posters.** With a 90 m surface model (tree tops, ice) sampled every 25 m,",
+        "cumulative gain mostly measures how we count: the three methods differ by up to nearly 2× on the same line (Grey: 1036 vs 547 m).",
+        "Posters print start height, high point and net change, and draw the smoothed profile for the ups and downs.",
         "",
         "| Trail | OSM km | Round trip km | Official km (from) | OSM vs official | Start m | End m | Min–max m | Net m | Gain raw / smoothed / threshold m | Official level m |",
         "|---|---|---|---|---|---|---|---|---|---|---|",
@@ -232,19 +241,37 @@ def summary_markdown(trails: list[dict[str, Any]], weather_out: list[dict[str, A
         "",
         "## Weather (January, ERA5, regional climate pattern — not a forecast)",
         "",
-        "Trailheads in the same ERA5 grid cell share the same wind data; the Wind poster should show each cell once.",
+        "Model estimates for a whole ~25 km grid cell, not measurements on the trail. Wind and rain are",
+        "the cell's, so trailheads in the same cell are one row. Days counted over Januaries 2017–2026.",
         "",
-        "| Trailhead | Grid point (km away) | Days | Gust median / p90 / max km/h | Days gust ≥60 / ≥80 | Wind max median km/h | Temp max median °C | Temp min median °C | Wet days ≥1 mm | Mean dominant direction (steadiness) |",
-        "|---|---|---|---|---|---|---|---|---|---|",
+        "| ERA5 cell | Trailheads (km to grid point) | Days | Days gust over 50 / ≥60 / ≥80 km/h | Gust median / p90 / max km/h | Wind max median km/h | Wet days ≥1 mm (cell) | Mean dominant direction (steadiness) |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    cells: dict[str, list[dict[str, Any]]] = {}
+    for w in weather_out:
+        cells.setdefault(w["cell_id"], []).append(w)
+    for group in cells.values():
+        w = group[0]
+        g = w["wind_gusts_10m_max_kmh"]
+        heads = "; ".join(f"{x['label']} ({x['grid_distance_km']})" for x in group)
+        lines.append(
+            f"| {w['cell_label']} | {heads} | {w['days']} "
+            f"| {w['gust_days_over_50kmh']} / {w['gust_days_ge_60kmh']} / {w['gust_days_ge_80kmh']} "
+            f"| {g['median']} / {g['p90']} / {g['max']} | {w['wind_speed_10m_max_kmh']['median']} "
+            f"| {w['wet_days_ge_1mm']} | {w['dominant_direction_mean_deg']}° ({w['dominant_direction_steadiness']}) |"
+        )
+    # Open-Meteo adjusts temperature to each point's own height, so it can
+    # differ a little between trailheads in one cell.
+    lines += [
+        "",
+        "Temperature is adjusted to each trailhead's height, so it is listed per trailhead.",
+        "",
+        "| Trailhead | ERA5 cell | Temp max median °C | Temp min median °C |",
+        "|---|---|---|---|",
     ]
     for w in weather_out:
-        g = w["wind_gusts_10m_max_kmh"]
         lines.append(
-            f"| {w['label']}{' (same cell as ' + ', '.join(w['shares_grid_with']) + ')' if w['shares_grid_with'] else ''} "
-            f"| {w['grid_lat']}, {w['grid_lon']} ({w['grid_distance_km']}) | {w['days']} "
-            f"| {g['median']} / {g['p90']} / {g['max']} | {w['gust_days_ge_60kmh']} / {w['gust_days_ge_80kmh']} "
-            f"| {w['wind_speed_10m_max_kmh']['median']} | {w['temperature_2m_max_c']['median']} | {w['temperature_2m_min_c']['median']} "
-            f"| {w['wet_days_ge_1mm']} | {w['dominant_direction_mean_deg']}° ({w['dominant_direction_steadiness']}) |"
+            f"| {w['label']} | {w['cell_label']} | {w['temperature_2m_max_c']['median']} | {w['temperature_2m_min_c']['median']} |"
         )
     return "\n".join(lines) + "\n"
 

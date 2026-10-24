@@ -3,7 +3,11 @@
 Elevation gain is fragile. The ground model has a 90 m grid and counts tree
 tops and ice, and we sample it every 25 m, so tiny ups and downs that aren't
 real get added up. We report three versions side by side and let a human
-pick:
+pick.
+None of them goes on a poster (see docs/decisions.md): posters print the
+start height, the high point and the net change, and the drawn profile
+(from the smoothed line) shows the ups and downs.
+
 
 - raw:       every rise between neighbouring samples counts
 - smoothed:  first average each sample with its neighbours (a moving
@@ -67,11 +71,13 @@ def profile_stats(
     raw_g, raw_l = raw_gain_loss(heights)
     sm_g, sm_l = raw_gain_loss(moving_average(heights, smooth_window))
     th_g, th_l = threshold_gain_loss(heights, threshold_m)
+    high = max(range(len(heights)), key=lambda i: heights[i])
     return {
         "start_m": heights[0],
         "end_m": heights[-1],
         "min_m": min(heights),
-        "max_m": max(heights),
+        "max_m": heights[high],
+        "max_index": high,  # which sample is the high point (first if tied)
         "net_m": heights[-1] - heights[0],
         "gain_raw_m": round(raw_g, 1),
         "loss_raw_m": round(raw_l, 1),

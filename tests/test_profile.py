@@ -30,3 +30,8 @@ def test_steady_climb_is_the_same_every_way():
     st = profile_stats(heights, smooth_window=5, threshold_m=5)
     assert st["gain_raw_m"] == st["gain_smoothed_m"] == st["gain_threshold_m"] == 190
     assert st["net_m"] == 190 and st["loss_raw_m"] == 0
+
+
+def test_high_point_is_the_first_highest_sample():
+    st = profile_stats([5, 9, 7, 9, 1], smooth_window=3, threshold_m=5)
+    assert st["max_m"] == 9 and st["max_index"] == 1
