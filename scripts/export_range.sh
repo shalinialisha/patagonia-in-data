@@ -1,8 +1,13 @@
 #!/usr/bin/env bash
-# Export the Range poster to export/, once per colour scheme (tint, ink):
-#   range_<colors>.pdf   vector, fonts embedded: the file to print
-#   range_<colors>.svg   vector, fonts embedded, for editing
-#   range_<colors>.png   300 dpi preview rendered FROM THE PDF (not the browser)
+# Export the Range poster to export/.
+#
+#   ./scripts/export_range.sh            region tints (the default) -> range.*
+#   ./scripts/export_range.sh ink        the single-ink alternate   -> range_ink.*
+#   ./scripts/export_range.sh tint ink   both
+#
+# Files: .pdf (vector, fonts embedded: the file to print), .svg (vector,
+# fonts embedded, for editing), .png (300 dpi preview rendered FROM THE PDF,
+# not the browser).
 #
 # Uses headless Google Chrome and Swift (both already on this Mac, not
 # project dependencies). Chrome needs the internet once per run for p5.js
@@ -24,9 +29,15 @@ SERVER=$!
 trap 'kill $SERVER' EXIT
 sleep 1
 
-for COLORS in tint ink; do
+PDFS=()
+for COLORS in "${@:-tint}"; do
+  case "$COLORS" in
+    tint) NAME="$OUT/range" ;;
+    ink) NAME="$OUT/range_ink" ;;
+    *) echo "unknown colour scheme: $COLORS (use tint or ink)" >&2; exit 1 ;;
+  esac
   URL="$BASE_URL?colors=$COLORS"
-  NAME="$OUT/range_$COLORS"
+  PDFS+=("$NAME.pdf")
 
   # 1. SVG: dump the finished page, cut out the <svg>, embed the fonts.
   "$CHROME" "${FLAGS[@]}" --dump-dom "$URL" 2>/dev/null > "$NAME.dom.html"
@@ -41,5 +52,4 @@ for COLORS in tint ink; do
 done
 
 # 4. Check the PDFs' fonts: every font must be embedded TrueType, no Type 3.
-python3 "$ROOT/scripts/check_pdf_fonts.py" "$OUT"/range_*.pdf
-ls -l "$OUT"/range_*
+python3 "$ROOT/scripts/check_pdf_fonts.py" "${PDFS[@]}"

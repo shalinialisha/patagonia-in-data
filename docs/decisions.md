@@ -6,6 +6,15 @@ Context, decision, alternatives, why. Newest first.
 
 None. Phase 1 summary checked by you on 2026-10-24; phase-1 merged into main.
 
+## 2026-10-24 — Phase 2: Range poster, round 3
+
+- **Region tints chosen.** Tint is the default export (`export/range.*`). Single ink stays as an alternate (`./scripts/export_range.sh ink` → `range_ink.*`). Both use the larger region headings with a rule above.
+- **Overlap vs filling the page.** At `VERTICAL_STRETCH` 4 the margins cap how far the range can scale. Measured on the real profiles, tighter rows left ~4 in empty, and spacing rows to fill the page kept today's overlap. You chose overlap, with the footnotes moving up: the space left over becomes bottom margin. Rejected: filling the page with today's overlap; moving labels into the plot; a bigger stretch.
+- **Row spacing is computed, not set.** The back row sits just under `PLOT_TOP`. Each nearer row moves down only as far as it must: its ridge stays `RIDGE_CLEARANCE` (0.7 in) below every ridge behind it at every km, so no ridgeline is hidden, only fills; and its label block and region heading fit under the row above. 0.35 in was tried first: the lines nearly touched and the 1182 m label crowded Torre's dashed line.
+- **Width taken where it fits:** label column 3.6 → 3.25 in (label text 10 pt, wrapped to 3.0 in), axis ends at 13.5 km, scale bar strip 0.55 in. 1 km = 0.87 in (was 0.81); 1,000 m = 3.47 in.
+- **Baselines stop at each trail's end**, so none runs on as a stray line through the rows in front.
+- **Footer flows:** footnotes start 0.5 in under the scale note, and the credit line follows the footnotes.
+
 ## 2026-10-24 — Phase 2: Range poster, round 2
 
 Your notes on the first draft, and what changed.
