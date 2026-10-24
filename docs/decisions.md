@@ -6,6 +6,18 @@ Context, decision, alternatives, why. Newest first.
 
 None. Phase 1 summary checked by you on 2026-10-24; phase-1 merged into main.
 
+## 2026-10-24 — Phase 2: Range poster, round 2
+
+Your notes on the first draft, and what changed.
+
+- **A real range.** Rows are drawn back to front with opaque fills, so nearer ridges hide farther ones. `VERTICAL_STRETCH` starts at **4**. Within each region the rows now run low to tall, back to front: Torre behind Laguna de los Tres; Grey, French Valley, Base of the Towers. That way the tall ridges rise into the row behind them. Overlap at stretch 4: Laguna de los Tres ~0.8 in into Torre's row, French Valley and Base of the Towers slightly.
+- **Shared scales kept.** The per-row 500/1000 m lines are gone (they would cut across overlapping ridges). One 0–1000 m scale bar sits beside the front row. The scale note gives the numbers (1 km across = 0.81 in; 1,000 m up = 3.23 in; heights 4×). They're computed from the scales, so the note follows the tweak.
+- **Fills.** Tint version: ridges get their region's tint; Maestri gets a lighter tint of the same hue (`light` in the palette), not grey. Ink version: ridges are filled with the paper colour, and the Maestri extension gets a faint ink wash. Region names are set larger, with a rule above.
+- **Text.** All wrapping is by character count at fixed widths (`wrapToWidth`, 0.56 em per character, generous for Plex and Helvetica-like fallbacks). Nothing depends on measuring the font. Footnotes are two fixed 7 in columns with a 1.5 in gap. The credit line wraps to the margins. Region headers are two lines, not measured side by side. The first draft's collisions came from viewers that swapped in a wider fallback font for text wrapped to Plex measurements.
+- **Fonts self-hosted.** Static IBM Plex Sans WOFF2 (Regular, Italic, SemiBold, Bold) from the `@ibm/plex-sans` 1.1.0 npm package. They're in `sketches/shared/fonts/` with the OFL `LICENSE.txt`; "Plex" is a Reserved Font Name, and we don't modify the files. PDFs now embed the fonts as TrueType (Type0/CIDFontType2). `scripts/check_pdf_fonts.py` fails the export on any Type 3 or unembedded font. The SVG embeds the fonts too (base64 `@font-face`): browsers show Plex, while design apps need Plex installed.
+- **High points: label the drawn line.** The dot and the label column both show the smoothed line's high point (`stats.max_smoothed_m`, new in the pipeline). Every printed number now describes the drawn line, since start and net are the same raw or smoothed. The footnote lists the highest raw model samples and says they are up to 14 m higher. That figure is computed from the data. Rejected: the raw label on a dot below it (number and line disagree); a dot at the raw height (it floats off the line).
+- **Previews come from the PDF.** `scripts/pdf_to_png.swift` renders the PDF with macOS CoreGraphics at 300 dpi, so the preview shows the print file, not the browser. Outputs: `export/range_{tint,ink}.{pdf,svg,png}`.
+
 ## 2026-10-24 — Phase 2: Range poster, first draft
 
 ### Agreed before starting

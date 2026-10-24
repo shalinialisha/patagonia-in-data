@@ -26,3 +26,6 @@ def test_laguna_de_los_tres_end_to_end(fixture_raw):
     assert all(len(s) == 5 for s in out["samples"])
     assert out["samples"][0][4] == 401 and out["samples"][-1][4] == 1170
     assert out["samples"][st["max_index"]][3] == st["max_m"]
+    # The smoothed high point is the top of the drawn line.
+    assert out["samples"][st["max_smoothed_index"]][4] == st["max_smoothed_m"]
+    assert st["max_smoothed_m"] == max(s[4] for s in out["samples"]) <= st["max_m"]

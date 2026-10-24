@@ -20,7 +20,8 @@ function pt(n) {
 }
 
 // --- Type ----------------------------------------------------------------------
-// IBM Plex Sans (SIL Open Font License), loaded from Google Fonts in index.html.
+// IBM Plex Sans (SIL Open Font License), hosted in shared/fonts/ and loaded
+// by shared/fonts.css.
 const FONT = "IBM Plex Sans";
 
 // Wait until the font files are really loaded, or the first drawing would
@@ -30,16 +31,46 @@ function loadPosterFonts() {
   return Promise.all(faces.map((f) => document.fonts.load(`${f} "${FONT}"`)));
 }
 
+// Text wrapping by character count, not by measuring the font. Measuring
+// only holds for the exact font the browser used; another viewer may swap
+// in a wider one and the text runs over. AVG_CHAR_EM is a generous average
+// letter width (in ems) for Plex and for common fallbacks like Helvetica.
+const AVG_CHAR_EM = 0.56;
+
+// Break text into lines of at most the number of characters that fit
+// widthIn inches at sizePt points.
+function wrapToWidth(s, widthIn, sizePt) {
+  const maxChars = Math.floor((widthIn * 72) / (sizePt * AVG_CHAR_EM));
+  const out = [];
+  let current = "";
+  for (const word of s.split(" ")) {
+    const attempt = current ? current + " " + word : word;
+    if (attempt.length > maxChars && current) {
+      out.push(current);
+      current = word;
+    } else {
+      current = attempt;
+    }
+  }
+  out.push(current);
+  return out;
+}
+
 // --- Colours -------------------------------------------------------------------
+// Two colour schemes, picked with ?colors=tint or ?colors=ink in the URL.
+//   tint: each region's ridges filled with its own tint
+//   ink:  one ink on paper; regions told apart by their names in type
 const PALETTE = {
   paper: "#F3EEE3", // warm off-white, like uncoated poster stock
   ink: "#1F1E1C", // near-black for lines and titles
   muted: "#6E685E", // secondary text
-  faint: "#D9D2C4", // grid lines and baselines
+  faint: "#D9D2C4", // grid lines
   regions: {
-    el_chalten: "#BFCBCC", // cool grey-blue
-    torres_del_paine: "#D3C6AE", // sandy
+    // fill: the ridge; light: the same hue, lighter, for optional extensions
+    el_chalten: { fill: "#BFCBCC", light: "#DCE6E7" }, // cool grey-blue
+    torres_del_paine: { fill: "#D3C6AE", light: "#E9E0CE" }, // sandy
   },
+  inkLight: "#E4DED2", // ink version: a faint wash for optional extensions
 };
 
 // --- Credit line -----------------------------------------------------------------
