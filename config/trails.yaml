@@ -1,0 +1,83 @@
+# Hikes for the poster series. Edit freely: the trip isn't final.
+#
+# search_area: a generous box to search OpenStreetMap in, as
+#   [south, west, north, east] in degrees. It's only a search window,
+#   not data; nothing on a poster comes from these numbers.
+# start / end: where each hike begins and ends, in words. The matching
+#   OSM pieces (ids, coordinates) are filled in after you confirm them.
+# search_terms: names to look for in OSM tags (Spanish and English).
+
+regions:
+  el_chalten:
+    name: El Chaltén
+    country: Argentina
+    park: Parque Nacional Los Glaciares
+    timezone: America/Argentina/Rio_Gallegos   # UTC−3, no DST
+    search_area: [-49.37, -73.10, -49.22, -72.86]
+  torres_del_paine:
+    name: Torres del Paine
+    country: Chile
+    park: Parque Nacional Torres del Paine
+    timezone: America/Punta_Arenas             # UTC−3, no DST
+    search_area: [-51.10, -73.30, -50.90, -72.80]
+  el_calafate:
+    name: El Calafate (Perito Moreno)
+    country: Argentina
+    park: Parque Nacional Los Glaciares
+    timezone: America/Argentina/Rio_Gallegos
+    search_area: [-50.50, -73.08, -50.44, -72.98]
+
+trails:
+  - id: laguna_de_los_tres
+    name: Laguna de los Tres
+    region: el_chalten
+    start: El Chaltén, trailhead at the north end of Av. San Martín
+    end: Laguna de los Tres
+    search_terms: ["Laguna de los Tres", "Fitz Roy", "Fitz-Roy", "Río Blanco", "Poincenot"]
+    profile: true
+    osm: null          # filled in after confirmation
+
+  - id: laguna_torre
+    name: Laguna Torre
+    region: el_chalten
+    start: El Chaltén town
+    end: Laguna Torre (Mirador Maestri if mapped)
+    search_terms: ["Laguna Torre", "Cerro Torre", "Maestri"]
+    profile: true
+    osm: null
+
+  - id: base_de_las_torres
+    name: Base of the Towers
+    region: torres_del_paine
+    start: Welcome Center
+    end: Mirador Las Torres
+    search_terms: ["Base Torres", "Base de las Torres", "Mirador Las Torres", "Chileno", "Ascencio", "Welcome"]
+    profile: true
+    osm: null
+
+  - id: valle_frances
+    name: French Valley
+    region: torres_del_paine
+    start: Paine Grande
+    end: Mirador Británico
+    search_terms: ["Valle Francés", "Valle Frances", "Británico", "Britanico", "Italiano", "Francés"]
+    profile: true
+    osm: null
+
+  - id: glaciar_grey
+    name: Grey Glacier
+    region: torres_del_paine
+    start: Paine Grande
+    end: Mirador Grey (the viewpoint, not Refugio Grey)
+    search_terms: ["Grey", "Lago Grey", "Mirador Grey", "Glaciar Grey"]
+    profile: true
+    osm: null
+
+  - id: perito_moreno
+    name: Perito Moreno walkways
+    region: el_calafate
+    start: walkway entrance
+    end: walkway loop
+    search_terms: ["Pasarela", "Perito Moreno", "Balcon", "Balcón"]
+    profile: false     # map-only companion piece; no elevation profile
+    osm: null
