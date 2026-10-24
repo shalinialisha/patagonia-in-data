@@ -29,6 +29,10 @@ settings:
     start: 2017-01-01         # last 10 Januaries: 2017-2026
     end: 2026-01-31
     month: 1
+    # Plain-words names for ERA5 grid cells, keyed by the grid point
+    # Open-Meteo returns ("lat,lon"). Rain and wind are the whole cell's.
+    cell_labels:
+      "-49.25,-73.0": ERA5 mountain cell NW of El Chaltén (not the town)
 
 regions:
   el_chalten:

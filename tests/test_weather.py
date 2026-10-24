@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from pipeline.weather import circular_mean_deg, quantile, summarize_month, wind_rose
+from pipeline.weather import DAILY_VARIABLES, circular_mean_deg, quantile, summarize_month, wind_rose
 
 
 def test_circular_mean_wraps_around_north():
@@ -37,3 +37,12 @@ def test_summarize_real_january(fixture_raw):
     g = s["wind_gusts_10m_max_kmh"]
     assert g["min"] <= g["p10"] <= g["median"] <= g["p90"] <= g["max"]
     assert sum(s["dominant_direction_rose"].values()) == 31
+
+
+def test_gust_days_over_50_is_strict():
+    days = ["2020-01-01", "2020-01-02", "2020-01-03"]
+    resp = {"daily": {"time": days, **{v: [1.0] * 3 for v in DAILY_VARIABLES}}}
+    resp["daily"]["wind_gusts_10m_max"] = [49.9, 50.0, 50.1]
+    s = summarize_month(resp, 1)
+    assert s["gust_days_over_50kmh"] == 1
+    assert s["per_year"]["2020"]["gust_days_over_50kmh"] == 1

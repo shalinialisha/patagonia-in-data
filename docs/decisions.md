@@ -4,10 +4,66 @@ Context, decision, alternatives, why. Newest first.
 
 ## Open questions
 
-Awaiting your check of `data/processed/summary.md` (end of Phase 1, 2026-10-24):
+None. Phase 1 summary checked by you on 2026-10-24; phase-1 merged into main.
 
-1. **Which elevation-gain number goes on posters?** Raw, smoothed (~100 m window) and 5 m-threshold differ a lot (e.g. Grey: 1036 / 547 / 1001 m). See the Phase 1 notes below.
-2. **Wind poster framing:** given the gust ≈ 5× sustained-wind ratio in ERA5, lead with gust distributions (relative, labeled as model estimates) rather than absolute "wind speed"?
+## 2026-10-24 — Phase 2: Range poster, round 3
+
+- **Region tints chosen.** Tint is the default export (`export/range.*`). Single ink stays as an alternate (`./scripts/export_range.sh ink` → `range_ink.*`). Both use the larger region headings with a rule above.
+- **Overlap vs filling the page.** At `VERTICAL_STRETCH` 4 the margins cap how far the range can scale. Measured on the real profiles, tighter rows left ~4 in empty, and spacing rows to fill the page kept today's overlap. You chose overlap, with the footnotes moving up: the space left over becomes bottom margin. Rejected: filling the page with today's overlap; moving labels into the plot; a bigger stretch.
+- **Row spacing is computed, not set.** The back row sits just under `PLOT_TOP`. Each nearer row moves down only as far as it must: its ridge stays `RIDGE_CLEARANCE` (0.7 in) below every ridge behind it at every km, so no ridgeline is hidden, only fills; and its label block and region heading fit under the row above. 0.35 in was tried first: the lines nearly touched and the 1182 m label crowded Torre's dashed line.
+- **Width taken where it fits:** label column 3.6 → 3.25 in (label text 10 pt, wrapped to 3.0 in), axis ends at 13.5 km, scale bar strip 0.55 in. 1 km = 0.87 in (was 0.81); 1,000 m = 3.47 in.
+- **Baselines stop at each trail's end**, so none runs on as a stray line through the rows in front.
+- **Footer flows:** footnotes start 0.5 in under the scale note, and the credit line follows the footnotes.
+
+## 2026-10-24 — Phase 2: Range poster, round 2
+
+Your notes on the first draft, and what changed.
+
+- **A real range.** Rows are drawn back to front with opaque fills, so nearer ridges hide farther ones. `VERTICAL_STRETCH` starts at **4**. Within each region the rows now run low to tall, back to front: Torre behind Laguna de los Tres; Grey, French Valley, Base of the Towers. That way the tall ridges rise into the row behind them. Overlap at stretch 4: Laguna de los Tres ~0.8 in into Torre's row, French Valley and Base of the Towers slightly.
+- **Shared scales kept.** The per-row 500/1000 m lines are gone (they would cut across overlapping ridges). One 0–1000 m scale bar sits beside the front row. The scale note gives the numbers (1 km across = 0.81 in; 1,000 m up = 3.23 in; heights 4×). They're computed from the scales, so the note follows the tweak.
+- **Fills.** Tint version: ridges get their region's tint; Maestri gets a lighter tint of the same hue (`light` in the palette), not grey. Ink version: ridges are filled with the paper colour, and the Maestri extension gets a faint ink wash. Region names are set larger, with a rule above.
+- **Text.** All wrapping is by character count at fixed widths (`wrapToWidth`, 0.56 em per character, generous for Plex and Helvetica-like fallbacks). Nothing depends on measuring the font. Footnotes are two fixed 7 in columns with a 1.5 in gap. The credit line wraps to the margins. Region headers are two lines, not measured side by side. The first draft's collisions came from viewers that swapped in a wider fallback font for text wrapped to Plex measurements.
+- **Fonts self-hosted.** Static IBM Plex Sans WOFF2 (Regular, Italic, SemiBold, Bold) from the `@ibm/plex-sans` 1.1.0 npm package. They're in `sketches/shared/fonts/` with the OFL `LICENSE.txt`; "Plex" is a Reserved Font Name, and we don't modify the files. PDFs now embed the fonts as TrueType (Type0/CIDFontType2). `scripts/check_pdf_fonts.py` fails the export on any Type 3 or unembedded font. The SVG embeds the fonts too (base64 `@font-face`): browsers show Plex, while design apps need Plex installed.
+- **High points: label the drawn line.** The dot and the label column both show the smoothed line's high point (`stats.max_smoothed_m`, new in the pipeline). Every printed number now describes the drawn line, since start and net are the same raw or smoothed. The footnote lists the highest raw model samples and says they are up to 14 m higher. That figure is computed from the data. Rejected: the raw label on a dot below it (number and line disagree); a dot at the raw height (it floats off the line).
+- **Previews come from the PDF.** `scripts/pdf_to_png.swift` renders the PDF with macOS CoreGraphics at 300 dpi, so the preview shows the print file, not the browser. Outputs: `export/range_{tint,ink}.{pdf,svg,png}`.
+
+## 2026-10-24 — Phase 2: Range poster, first draft
+
+### Agreed before starting
+
+- p5.js + p5.js-svg from CDNs, pinned. **p5.js-svg 1.5.x only supports p5.js 1.6.x** (its README), so p5.js is **1.6.0**, not the 1.11 first proposed.
+- Font: IBM Plex Sans (OFL) from Google Fonts. You approved "IBM Plex Sans or Inter" without picking, so I took the first.
+- Export with headless Chrome (installed app, not a project dependency): `scripts/export_range.sh` → `export/range.svg`, `range.pdf`, `range_preview_300dpi.png`.
+
+### Layout and drawing
+
+- 18 × 24 in, drawn in CSS px (96 per inch). One km scale (0–14 km) and one height scale for all rows. Each row's baseline is sea level. Heights are drawn 2× the horizontal scale (`VERTICAL_STRETCH`, the marked tweak), and the poster says so.
+- Rows: El Chaltén (Laguna de los Tres, Laguna Torre + dashed Maestri), then Torres del Paine (Base of the Towers, French Valley, Grey). Labels: name, route, one-way and round-trip km, start / high point / net. A dot marks the high point on the smoothed line, labelled with the raw value.
+- Only the route wordings ("El Chaltén → Laguna Torre") are typed into the sketch. Names, numbers, park/country and fetch dates come from the JSON. The pipeline now writes `park`, `country` and `elevation_fetched_at` into each trail file.
+- Published distances go in the footnote, grouped by source (APN, CONAF). The credit line uses `data-notes.md` wording for OSM and the Copernicus DEM via Open-Meteo (CC BY 4.0).
+- Text is wrapped by our own code, not p5's boxed text, so line positions are predictable.
+
+### Export checks
+
+- PDF: MediaBox 1296 × 1728 pt (18 × 24 in), no raster images. **Fonts are embedded as Type 3** (Chrome/Skia), which is vector but which some print shops' preflight flags. Possible fix: self-host static Plex TTFs (OFL) instead of the Google Fonts CSS. Ask before doing this.
+- SVG: width/height in inches with a px viewBox. Text stays live text that names the font, so the SVG is for editing; the PDF is the file to print.
+
+## 2026-10-24 — After the Phase 1 check: elevation numbers and wind framing
+
+### No cumulative elevation gain on posters
+
+- Context: the three gain counts differ by up to nearly 2× (Grey: 1036 / 547 / 1001 m). With a 90 m surface model (tree tops, ice) sampled every 25 m, the number mostly reflects the counting method. The APN "level" figures match OSM **net** change, not gain.
+- Decision: posters print **start elevation, high point and net change**. The profile shows the ups and downs and is drawn from the **smoothed** line (5-point, ~100 m moving average), stored as the 5th column of each sample (`[lat, lon, m from start, raw m, smoothed m]`). All three gain numbers stay in `summary.md` for checking, with a note on why they aren't on posters.
+- Printed numbers are raw DEM values (`stats.start_m`, `max_m`, `net_m`); `max_index` points at the high-point sample. Smoothing keeps both ends, so start and net match the drawn line exactly. The high point can sit a few metres above the drawn peak (Laguna de los Tres 1187 vs 1182; Base of the Towers 884 vs 870).
+- Check render (not a poster): Laguna de los Tres raw vs smoothed, shown to you before Phase 2. The raw line steps in plateaus and jumps where 25 m samples cross 90 m grid cells. Those steps are what inflate raw gain.
+- Alternatives: pick one gain method and print it (rejected: the number depends on the method more than on the trail); threshold-tuned to match official figures (rejected: that's fitting, not measuring).
+
+### Wind: lead with gusts, as model estimates
+
+- Decision: the Wind poster leads with **daily max gusts**, labeled "model estimate (ERA5)", compared **across trailheads and days**, never presented as trail measurements.
+- New count: `gust_days_over_50kmh` (strictly over 50; ERA5 has days of exactly 50.0, which don't count), total and per year. Januaries 2017–2026, 310 days per cell: El Chaltén mountain cell 252, Paine Grande cell 230, Welcome Center cell 194.
+- **One shared cell counts once.** Both El Chaltén trailheads fall in ERA5 cell (−49.25, −73.0). Their wind, gusts, direction and rain are identical day by day. Only temperature differs (Open-Meteo adjusts it to each point's height). Each weather file now has `cell_id` and `cell_label`. `summary.md` shows one row per cell, with temperature in a separate table per trailhead. Posters group by `cell_id`.
+- **Rain label:** the El Chaltén cell's grid point is ~11 km NW of town, toward the mountains. Its rain is labeled "ERA5 mountain cell NW of El Chaltén (not the town)" (`settings.weather.cell_labels` in `config/trails.yaml`). The Torres del Paine cells have no plain-words label yet and show their coordinates.
 
 ## 2026-10-24 — Phase 1: pipeline
 

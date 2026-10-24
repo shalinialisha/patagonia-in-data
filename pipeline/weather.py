@@ -117,6 +117,7 @@ def summarize_month(response: dict[str, Any], month: int) -> dict[str, Any]:
         per_year[y] = {
             "gust_median_kmh": round(statistics.median(daily["wind_gusts_10m_max"][i] for i in idx), 1),
             "gust_max_kmh": max(daily["wind_gusts_10m_max"][i] for i in idx),
+            "gust_days_over_50kmh": sum(daily["wind_gusts_10m_max"][i] > 50 for i in idx),
             "precip_total_mm": round(sum(daily["precipitation_sum"][i] for i in idx), 1),
             "temp_max_median_c": round(statistics.median(daily["temperature_2m_max"][i] for i in idx), 1),
         }
@@ -131,6 +132,8 @@ def summarize_month(response: dict[str, Any], month: int) -> dict[str, Any]:
         "wet_days_ge_1mm": sum(v >= 1.0 for v in col("precipitation_sum")),
         "wind_speed_10m_max_kmh": describe(col("wind_speed_10m_max")),
         "wind_gusts_10m_max_kmh": describe(gusts),
+        # Strictly over 50: ERA5 has days of exactly 50.0, which don't count.
+        "gust_days_over_50kmh": sum(g > 50 for g in gusts),
         "gust_days_ge_60kmh": sum(g >= 60 for g in gusts),
         "gust_days_ge_80kmh": sum(g >= 80 for g in gusts),
         "dominant_direction_mean_deg": mean_dir,

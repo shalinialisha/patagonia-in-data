@@ -15,9 +15,15 @@ MAX_POINTS_PER_REQUEST = 100
 PAUSE_BETWEEN_BATCHES_S = 10.0
 
 
-def fetch_elevations(name: str, points: list[tuple[float, float]]) -> list[float]:
-    """Elevation in metres for each (lat, lon) point, cached under `name`."""
+def fetch_elevations(
+    name: str, points: list[tuple[float, float]]
+) -> tuple[list[float], list[str]]:
+    """Elevation in metres for each (lat, lon) point, cached under `name`.
+
+    Also returns when each batch was fetched, for the posters' credit line.
+    """
     heights: list[float] = []
+    fetched: list[str] = []
     for start in range(0, len(points), MAX_POINTS_PER_REQUEST):
         batch = points[start : start + MAX_POINTS_PER_REQUEST]
         record = cached_request(
@@ -31,4 +37,5 @@ def fetch_elevations(name: str, points: list[tuple[float, float]]) -> list[float
             pause_s=PAUSE_BETWEEN_BATCHES_S,
         )
         heights.extend(record["response"]["elevation"])
-    return heights
+        fetched.append(record["fetched_at"])
+    return heights, fetched
