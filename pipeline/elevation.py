@@ -10,6 +10,9 @@ from pipeline.cache import cached_request
 
 ELEVATION_URL = "https://api.open-meteo.com/v1/elevation"
 MAX_POINTS_PER_REQUEST = 100
+# The free tier counts each point toward a per-minute limit, so we space
+# out full batches: 100 points every 10 s is about 600 points a minute.
+PAUSE_BETWEEN_BATCHES_S = 10.0
 
 
 def fetch_elevations(name: str, points: list[tuple[float, float]]) -> list[float]:
@@ -25,6 +28,7 @@ def fetch_elevations(name: str, points: list[tuple[float, float]]) -> list[float
                 "latitude": ",".join(f"{lat:.6f}" for lat, _ in batch),
                 "longitude": ",".join(f"{lon:.6f}" for _, lon in batch),
             },
+            pause_s=PAUSE_BETWEEN_BATCHES_S,
         )
         heights.extend(record["response"]["elevation"])
     return heights

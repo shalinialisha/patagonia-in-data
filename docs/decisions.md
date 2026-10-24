@@ -4,7 +4,33 @@ Context, decision, alternatives, why. Newest first.
 
 ## Open questions
 
-None open. Phase 1 plan pending approval.
+Awaiting your check of `data/processed/summary.md` (end of Phase 1, 2026-10-24):
+
+1. **Which elevation-gain number goes on posters?** Raw, smoothed (~100 m window) and 5 m-threshold differ a lot (e.g. Grey: 1036 / 547 / 1001 m). See the Phase 1 notes below.
+2. **Wind poster framing:** given the gust ≈ 5× sustained-wind ratio in ERA5, lead with gust distributions (relative, labeled as model estimates) rather than absolute "wind speed"?
+
+## 2026-10-24 — Phase 1: pipeline
+
+### Agreed before starting
+
+- Dependency `astral` (daylight). Fixtures: trimmed real API answers committed under `tests/fixtures/raw/` (OSM data with ODbL credit). Resample spacing 25 m.
+
+### Requests made (Phase 1)
+
+- Elevation: 26 batch requests (2,293 points over 6 segments), plus one HTTP 429 response. Weather: 4 requests (`models=era5`, 2017-01-01→2026-01-31, daily). Overpass: 0 (cached).
+- **Rate limit:** the first fetch hit 429 after 8 elevation batches in ~10 s. Fix: 10 s between elevation batches, and on 429 wait `Retry-After`/65 s, retry up to 3 times. One more 429 at the restart (same minute), then clean.
+
+### Pipeline decisions
+
+- **Cache keyed by request, not just name.** A cached file made by a different request (e.g. a changed line → different elevation points) counts as missing. `cli compute` and the tests run offline: a missing file is an error, never a request.
+- **Trail lines** = shortest path between configured start/end over the configured ways; start/end must snap within 50 m. Each line is checked against `phase0_km` (±0.05 km).
+- **Correction (Phase 0 bookkeeping):** Laguna Torre is 8.76 km (the full relation from its true end), not 8.73 (measured from ~30 m inside). The Maestri extension is therefore 1.91 km, not 1.94; the total to Maestri (10.67 km) is unchanged. Config updated.
+- **Resampling:** if the line's end is within 1 cm of the last 25 m sample, that sample moves to the exact end instead of adding a near-duplicate (found by a test).
+- **Elevation gain:** three versions reported side by side (raw; 5-point moving average then raw; 5 m hysteresis threshold). Not tuned to match official figures. The APN "level" figures match the OSM **net** height difference closely (Laguna de los Tres: 750 vs +769 m; Torre: 250 vs +218 m), so "level" is net difference, not cumulative gain. Maestri doesn't match as well (300 vs +398 m).
+- **Weather:** one ERA5 request per distinct trailhead; trailheads sharing a grid cell are marked (`shares_grid_with`). Summaries: quantiles, gust-day counts (≥60, ≥80 km/h), wet days, per-year values, circular mean direction with steadiness, a 16-point rose, plus every January day for per-day marks.
+- **Daylight:** twilight found by bisection on the sun's height between solar noon and midnight. astral files events by calendar date and lost a dusk at 00:00 (El Chaltén, Jan 31); the first fix (look on the next date) still failed at the midnight crossover. Each day's dusk is the first after its noon, even past midnight.
+- **Correction (Phase 0 claim):** astronomical twilight doesn't last all January night near 50°S. It does on some nights: El Chaltén after Jan 1–3, Torres del Paine after Jan 1–14, El Calafate after Jan 1–11. SPEC updated.
+
 
 ## 2026-10-24 — Phase 0: trail confirmation
 

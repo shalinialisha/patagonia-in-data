@@ -1,0 +1,23 @@
+"""End to end for one trail, from trimmed real API answers, fully offline."""
+
+import pytest
+
+from pipeline.cli import build_trail, load_config
+
+
+def test_laguna_de_los_tres_end_to_end(fixture_raw):
+    config = load_config()
+    trail = next(t for t in config["trails"] if t["id"] == "laguna_de_los_tres")
+    out = build_trail(trail, config["regions"]["el_chalten"], config["settings"])
+
+    assert out["warnings"] == []
+    assert out["length_km"] == pytest.approx(11.10, abs=0.01)
+    assert out["round_trip_km"] == pytest.approx(2 * out["length_km"])
+    # 25 m samples along 11.1 km: 0, 25, ..., 11100, plus the true end.
+    assert len(out["samples"]) == 446
+    assert out["samples"][0][2] == 0 and out["samples"][-1][2] == pytest.approx(out["length_km"] * 1000, abs=0.5)
+    # Heights come straight from the cached Open-Meteo answers.
+    assert out["stats"]["start_m"] == 401 and out["stats"]["end_m"] == 1170
+    st = out["stats"]
+    assert st["gain_smoothed_m"] <= st["gain_threshold_m"] <= st["gain_raw_m"]
+    assert out["official"]["km_one_way"] == 10

@@ -20,6 +20,7 @@ Only include the parts a poster actually uses. Open-Meteo asks for a link to htt
 
 - Endpoint: `https://api.open-meteo.com/v1/elevation?latitude=a,b&longitude=c,d`. Response: `{"elevation": [...]}` in whole metres.
 - **Up to 100 coordinates per request.**
+- **Rate limit (observed 2026-10-24):** 8 full batches in ~10 s, then HTTP 429 Too Many Requests. The free tier appears to count points toward a per-minute limit. The pipeline now waits 10 s between batches (~600 points/min) and, on a 429, waits for `Retry-After` (or 65 s) before retrying, at most 3 times.
 - Data: **Copernicus DEM 2021 release GLO-90, 90 m resolution.** A surface model: includes forest canopy and glacier ice, so beech forest can add false climbing; count gain only after smoothing / a threshold.
 - Source docs: https://open-meteo.com/en/docs/elevation-api
 - Copernicus DEM attribution (adapted/modified data): "Produced using Copernicus WorldDEM™-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved." DOI for citation: https://doi.org/10.5270/ESA-c5d3d65
@@ -32,7 +33,12 @@ Only include the parts a poster actually uses. Open-Meteo asks for a link to htt
 - Datasets: ERA5 (0.25°, ~25 km), ERA5-Land (0.1°, ~11 km), ECMWF IFS (9 km, 2017+). Default `best_match` blends IFS HRES, ERA5 and ERA5-Land and the response does not say which was used.
 - **We pin `models=era5` for all 10 years.** A probe (2025-01-01→07, El Chaltén trailhead) returned null `wind_speed_10m_max` and `wind_gusts_10m_max` for `era5_land` and full values for `era5`. ERA5's nearest grid point was (−49.25, −73.00), ~11 km from the trailhead.
 - The probe returned a grid point ~8 km from the requested trailhead, and an `elevation` equal to the 90 m DEM value there. These are **regional climate patterns, not a forecast and not what a trail feels like**; reanalysis smooths out mountain gusts.
-- Wind direction is circular: never take a plain mean/median of degrees.
+- Wind direction is circular: never take a plain mean/median of degrees. The pipeline uses a vector (circular) mean, a "steadiness" score (0..1) and a 16-point rose.
+- **ERA5 grid cells (0.25°):** both El Chaltén trailheads fall in the same cell (−49.25, −73.00), centred ~11 km from town toward the Fitz Roy massif, so they share identical wind data. Torres del Paine: Welcome Center → (−51.00, −72.75); Paine Grande → (−51.00, −73.00).
+- **Caveats seen in the numbers (Januaries 2017–2026):**
+  - Median daily gust (55–67 km/h) is ~5× the median daily max sustained wind (11–12 km/h). That ratio is unusually high: ERA5 gusts are a model estimate, and sustained wind on a 25 km grid is probably understated in this terrain. Don't present either as measured wind at the trail.
+  - El Chaltén's cell has 226 of 310 days with ≥1 mm of rain, which reflects the mountains more than the town.
+  - ERA5 gusts here are higher than the Phase 0 `best_match` probe (median 67 vs 54 km/h at El Chaltén): different model, different grid.
 - Source docs: https://open-meteo.com/en/docs/historical-weather-api
 - Attribution: Open-Meteo data are CC BY 4.0 (https://open-meteo.com/en/licence), example credit "Weather data by Open-Meteo.com" with a link. Copernicus: "Generated using Copernicus Climate Change Service information [year]." ERA5 citation: Hersbach et al. (2023), ERA5 hourly data on single levels from 1940 to present, ECMWF, DOI 10.24381/cds.adbb2d47.
 
@@ -72,3 +78,10 @@ Source: https://www.conaf.cl/parques/parque-nacional-torres-del-paine/ (fetched 
 - Base of the Towers: Hotel Las Torres → Mirador = 9.4 km one-way (sum). CONAF gives no figure for Welcome Center → Hotel Las Torres.
 - French Valley: Paine Grande → Mirador Británico = 12.9 km one-way (sum).
 - Grey: Paine Grande ↔ Guardería Grey = 11 km one-way. CONAF gives no figure to Mirador Grey itself.
+
+## Daylight
+
+- Computed locally with `astral` 3.2 (no network). Sunrise/sunset use astral's standard refraction-corrected horizon; twilight uses the sun's geometric height (−6°, −12°, −18°).
+- Each day's dusk is the first one after that day's solar noon, even after midnight; dawn is the last before solar noon. Times are found by bisection on the sun's height between solar noon and solar midnight, because astral files events by calendar date and loses dusks that fall right at midnight.
+- Placeholder dates: every day of January 2027, flagged `placeholder_dates: true` in `daylight.json`.
+- Nights where astronomical twilight lasts all night (January 2027): El Chaltén after Jan 1–3; Torres del Paine after Jan 1–14; El Calafate after Jan 1–11.
