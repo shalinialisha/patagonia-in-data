@@ -178,41 +178,14 @@ function maxRise(front, back) {
   return Math.max(rise, 0);
 }
 
-// --- Text helpers -----------------------------------------------------------
-// Lines of a paragraph go DOWN from y (y is the first line's top) and wrap
-// to a fixed width in inches. Returns the y just below the last line.
-function paragraph(s, x, y, widthIn, sizePt, leading = 1.4) {
-  textSize(pt(sizePt));
-  textAlign(LEFT, BASELINE);
-  const lead = pt(sizePt) * leading;
-  const lines = wrapToWidth(s, widthIn, sizePt);
-  lines.forEach((l, i) => text(l, x, y + pt(sizePt) + i * lead));
-  return y + lines.length * lead;
-}
-
 // --- Header -----------------------------------------------------------------
 function drawHeader() {
-  noStroke();
-  fill(PALETTE.muted);
-  textStyle(NORMAL);
-  textSize(pt(11));
-  textAlign(LEFT, BASELINE);
-  text("PATAGONIA IN DATA", inch(MARGIN), inch(1.0));
-
-  fill(PALETTE.ink);
-  textStyle(BOLD);
-  textSize(pt(54));
-  text("Five trails, one scale", inch(MARGIN), inch(1.75));
-
-  fill(PALETTE.muted);
-  textStyle(NORMAL);
-  paragraph(
+  posterHeader(
+    MARGIN,
+    "Five trails, one scale",
     "Elevation profiles of five day hikes for January 2027, each drawn one-way from trailhead (left) " +
       "to viewpoint, all at the same scale so their lengths and heights compare.",
-    inch(MARGIN),
-    inch(1.95),
     12.5,
-    14,
   );
 }
 

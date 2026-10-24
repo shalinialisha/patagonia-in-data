@@ -6,6 +6,27 @@ Context, decision, alternatives, why. Newest first.
 
 None. Phase 1 summary checked by you on 2026-10-24; phase-1 merged into main.
 
+## 2026-10-24 — Phase 3: plan and setup
+
+### Agreed before starting
+
+- Order: Line → Perito Moreno companion → Daylight → Wind → Du Bois edition, one at a time, stopping after each PNG preview.
+- **Line:** elevation by colour, one shared single-hue light-to-dark scale, printable and colorblind-safe; palette shown before the poster. **Perito Moreno:** its own small companion poster ("walkways, map only"). **Daylight:** three dials on one poster, plus a note on why solar noon is near 13:55. **Wind:** one poster with all three ERA5 cells; confirm the daily dominant direction exists before drawing a rose; log the 50 km/h threshold. **Du Bois:** Range as the base, palette read from `~/Desktop/projects/dubois-charts` (read-only), source file noted here.
+- Range is done; phase-2 merged into main.
+
+### Setup
+
+- Shared helpers moved to `sketches/shared/style.js`: `paragraph()`, `posterHeader()`, the elevation ramp, and OKLab colour helpers.
+- `scripts/export.sh <sketch> [variant|all]` replaces `export_range.sh`. Each sketch lists its outputs in `exports.txt`; the SVG size is read from the drawing.
+- Check: Range SVGs re-exported after the refactor draw exactly the same as before (identical apart from the `<svg>` size attribute's formatting).
+
+### Line poster: elevation palette
+
+- **Ramp:** blue, steps 300→700 of the dataviz skill's validated reference ramp: `#6da7ec` (0 m), `#3987e5` (300), `#256abf` (600), `#184f95` (900), `#0d366b` (1200 m). Blended in OKLab between stops. One scale for all trails.
+- **Validation** (`validate_palette.js --ordinal --surface #F3EEE3`): one hue (spread 3°), lightness steps monotone, light end 2.16:1 on the paper. Starting at step 250 failed (1.82:1, low trails would fade into the paper).
+- **Colorblind / print:** only lightness changes, so the order holds under protan, deutan and tritan simulation (Machado 2009) and in greyscale (all shown on the check sheet, `export/line_palette.png`). The 300 m stop is the most saturated colour and may sit at the edge of a print shop's CMYK range. Lightness still carries the order, but a press proof is worth asking for.
+- **Line weight tried:** 3 pt.
+
 ## 2026-10-24 — Phase 2: Range poster, round 3
 
 - **Region tints chosen.** Tint is the default export (`export/range.*`). Single ink stays as an alternate (`./scripts/export_range.sh ink` → `range_ink.*`). Both use the larger region headings with a rule above.

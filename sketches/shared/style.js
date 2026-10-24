@@ -56,6 +56,37 @@ function wrapToWidth(s, widthIn, sizePt) {
   return out;
 }
 
+// Lines of a paragraph go DOWN from y (y is the first line's top) and wrap
+// to a fixed width in inches. Returns the y just below the last line.
+function paragraph(s, x, y, widthIn, sizePt, leading = 1.4) {
+  textSize(pt(sizePt));
+  textAlign(LEFT, BASELINE);
+  const lead = pt(sizePt) * leading;
+  const lines = wrapToWidth(s, widthIn, sizePt);
+  lines.forEach((l, i) => text(l, x, y + pt(sizePt) + i * lead));
+  return y + lines.length * lead;
+}
+
+// The header every poster in the series shares: series name, title,
+// subtitle. Positions in inches from the top-left page margin.
+function posterHeader(marginIn, title, subtitle, subtitleWidthIn) {
+  noStroke();
+  fill(PALETTE.muted);
+  textStyle(NORMAL);
+  textSize(pt(11));
+  textAlign(LEFT, BASELINE);
+  text("PATAGONIA IN DATA", inch(marginIn), inch(1.0));
+
+  fill(PALETTE.ink);
+  textStyle(BOLD);
+  textSize(pt(54));
+  text(title, inch(marginIn), inch(1.75));
+
+  fill(PALETTE.muted);
+  textStyle(NORMAL);
+  return paragraph(subtitle, inch(marginIn), inch(1.95), subtitleWidthIn, 14);
+}
+
 // --- Colours -------------------------------------------------------------------
 // Two colour schemes, picked with ?colors=tint or ?colors=ink in the URL.
 //   tint: each region's ridges filled with its own tint
@@ -72,6 +103,76 @@ const PALETTE = {
   },
   inkLight: "#E4DED2", // ink version: a faint wash for optional extensions
 };
+
+// --- Elevation colour ramp (Line poster) ------------------------------------------
+// One hue (blue), light to dark, shared by every trail: 0 m light, 1200 m
+// dark. Steps 300-700 of the dataviz skill's validated blue ramp; the light
+// end still clears the paper at 2.16:1 so low trails stay visible. Lightness
+// alone carries the order, so it survives colour blindness and greyscale.
+const ELEVATION_RAMP = [
+  [0, "#6da7ec"],
+  [300, "#3987e5"],
+  [600, "#256abf"],
+  [900, "#184f95"],
+  [1200, "#0d366b"],
+];
+
+// Colour for an elevation in metres. Between stops we blend in OKLab, a
+// colour space where equal steps look equally different, so the ramp has
+// no muddy middle (p5's lerpColor blends in plain RGB).
+function elevationColour(m) {
+  const r = ELEVATION_RAMP;
+  if (m <= r[0][0]) return r[0][1];
+  for (let i = 1; i < r.length; i++) {
+    if (m <= r[i][0]) {
+      const t = (m - r[i - 1][0]) / (r[i][0] - r[i - 1][0]);
+      const a = hexToOklab(r[i - 1][1]);
+      const b = hexToOklab(r[i][1]);
+      return oklabToHex(a.map((v, k) => v + (b[k] - v) * t));
+    }
+  }
+  return r[r.length - 1][1];
+}
+
+// sRGB hex <-> OKLab (Björn Ottosson's formulas).
+function srgbToLinear(c) {
+  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+}
+function linearToSrgb(c) {
+  return c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055;
+}
+function hexToLinear(hex) {
+  return [1, 3, 5].map((i) => srgbToLinear(parseInt(hex.slice(i, i + 2), 16) / 255));
+}
+function linearToHex(rgb) {
+  return (
+    "#" +
+    rgb
+      .map((c) => Math.round(Math.min(1, Math.max(0, linearToSrgb(c))) * 255).toString(16).padStart(2, "0"))
+      .join("")
+  );
+}
+function hexToOklab(hex) {
+  const [r, g, b] = hexToLinear(hex);
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [
+    0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+  ];
+}
+function oklabToHex([L, A, B]) {
+  const l = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3;
+  const m = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3;
+  const s = (L - 0.0894841775 * A - 1.291485548 * B) ** 3;
+  return linearToHex([
+    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+  ]);
+}
 
 // --- Credit line -----------------------------------------------------------------
 // Exact wording from docs/data-notes.md. Each poster passes only the parts it
