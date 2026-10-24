@@ -6,6 +6,27 @@ Context, decision, alternatives, why. Newest first.
 
 None. Phase 1 summary checked by you on 2026-10-24; phase-1 merged into main.
 
+## 2026-10-24 — Phase 2: Range poster, first draft
+
+### Agreed before starting
+
+- p5.js + p5.js-svg from CDNs, pinned. **p5.js-svg 1.5.x only supports p5.js 1.6.x** (its README), so p5.js is **1.6.0**, not the 1.11 first proposed.
+- Font: IBM Plex Sans (OFL) from Google Fonts. You approved "IBM Plex Sans or Inter" without picking, so I took the first.
+- Export with headless Chrome (installed app, not a project dependency): `scripts/export_range.sh` → `export/range.svg`, `range.pdf`, `range_preview_300dpi.png`.
+
+### Layout and drawing
+
+- 18 × 24 in, drawn in CSS px (96 per inch). One km scale (0–14 km) and one height scale for all rows. Each row's baseline is sea level. Heights are drawn 2× the horizontal scale (`VERTICAL_STRETCH`, the marked tweak), and the poster says so.
+- Rows: El Chaltén (Laguna de los Tres, Laguna Torre + dashed Maestri), then Torres del Paine (Base of the Towers, French Valley, Grey). Labels: name, route, one-way and round-trip km, start / high point / net. A dot marks the high point on the smoothed line, labelled with the raw value.
+- Only the route wordings ("El Chaltén → Laguna Torre") are typed into the sketch. Names, numbers, park/country and fetch dates come from the JSON. The pipeline now writes `park`, `country` and `elevation_fetched_at` into each trail file.
+- Published distances go in the footnote, grouped by source (APN, CONAF). The credit line uses `data-notes.md` wording for OSM and the Copernicus DEM via Open-Meteo (CC BY 4.0).
+- Text is wrapped by our own code, not p5's boxed text, so line positions are predictable.
+
+### Export checks
+
+- PDF: MediaBox 1296 × 1728 pt (18 × 24 in), no raster images. **Fonts are embedded as Type 3** (Chrome/Skia), which is vector but which some print shops' preflight flags. Possible fix: self-host static Plex TTFs (OFL) instead of the Google Fonts CSS. Ask before doing this.
+- SVG: width/height in inches with a px viewBox. Text stays live text that names the font, so the SVG is for editing; the PDF is the file to print.
+
 ## 2026-10-24 — After the Phase 1 check: elevation numbers and wind framing
 
 ### No cumulative elevation gain on posters

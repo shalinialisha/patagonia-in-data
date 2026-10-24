@@ -40,7 +40,7 @@ def _profiled_segment(
     found = osm.trail_line(ways, tuple(start), tuple(end))
     line = found["points"]
     samples = resample(line, settings["resample_m"])
-    heights = elevation.fetch_elevations(name, [(lat, lon) for lat, lon, _ in samples])
+    heights, fetched = elevation.fetch_elevations(name, [(lat, lon) for lat, lon, _ in samples])
     length_m = line_length_m(line)
     # Posters draw this smoothed line; the raw DEM heights stay alongside it.
     smoothed = moving_average(heights, settings["smooth_window"])
@@ -55,6 +55,7 @@ def _profiled_segment(
             for (lat, lon, d), h, sm in zip(samples, heights, smoothed)
         ],
         "stats": profile_stats(heights, settings["smooth_window"], settings["gain_threshold_m"]),
+        "elevation_fetched_at": [min(fetched), max(fetched)],
     }
 
 
@@ -67,6 +68,8 @@ def build_trail(trail: dict[str, Any], region: dict[str, Any], settings: dict[st
         "name": trail["name"],
         "region": trail["region"],
         "region_name": region["name"],
+        "park": region["park"],
+        "country": region["country"],
         "start": trail["start"],
         "end": trail["end"],
         "profile": trail["profile"],
