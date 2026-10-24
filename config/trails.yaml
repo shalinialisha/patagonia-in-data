@@ -1,0 +1,135 @@
+# Hikes for the poster series. Edit freely: the trip isn't final.
+#
+# search_area: a generous box to search OpenStreetMap in, as
+#   [south, west, north, east] in degrees. It's only a search window,
+#   not data; nothing on a poster comes from these numbers.
+# start / end: where each hike begins and ends, in words.
+# search_terms: names to look for in OSM tags (Spanish and English).
+# osm: the pieces confirmed in Phase 0 (2026-10-24).
+#   network: which cached OSM ways to route along:
+#     "relation" = the ways of `relation` (minus `exclude_ways`),
+#     "region"   = every footpath in the region's cached Overpass answer.
+#   start / end: [lat, lon] copied from OSM (the node or way end named in
+#     `start_ref` / `end_ref`); the line is the shortest path between them.
+#   phase0_km: one-way length measured in Phase 0, kept as a check.
+#   extensions: optional add-on segments drawn dashed on posters.
+
+regions:
+  el_chalten:
+    name: El Chaltén
+    country: Argentina
+    park: Parque Nacional Los Glaciares
+    timezone: America/Argentina/Rio_Gallegos   # UTC−3, no DST
+    search_area: [-49.37, -73.10, -49.22, -72.86]
+  torres_del_paine:
+    name: Torres del Paine
+    country: Chile
+    park: Parque Nacional Torres del Paine
+    timezone: America/Punta_Arenas             # UTC−3, no DST
+    search_area: [-51.10, -73.30, -50.90, -72.80]
+  el_calafate:
+    name: El Calafate (Perito Moreno)
+    country: Argentina
+    park: Parque Nacional Los Glaciares
+    timezone: America/Argentina/Rio_Gallegos
+    search_area: [-50.50, -73.08, -50.44, -72.98]
+
+trails:
+  - id: laguna_de_los_tres
+    name: Laguna de los Tres
+    region: el_chalten
+    start: El Chaltén, trailhead at the north end of Av. San Martín
+    end: Laguna de los Tres
+    search_terms: ["Laguna de los Tres", "Fitz Roy", "Fitz-Roy", "Río Blanco", "Poincenot"]
+    profile: true
+    osm:
+      network: relation
+      relation: 4485261          # "Sendero Laguna de los Tres"
+      exclude_ways: [650838008]  # unnamed bypass of Laguna Capri; we go past Capri
+      start: [-49.3211079, -72.8945368]
+      start_ref: way end at node 11240129505 "Sendero Monte Fitz Roy" sign
+      end: [-49.2817203, -72.9866297]
+      end_ref: end of relation 4485261 by "Lago de los Tres"
+      phase0_km: 11.10
+
+  - id: laguna_torre
+    name: Laguna Torre
+    region: el_chalten
+    start: El Chaltén town
+    end: Laguna Torre lake viewpoint (Mirador Maestri as an optional dashed extension)
+    search_terms: ["Laguna Torre", "Cerro Torre", "Maestri"]
+    profile: true
+    osm:
+      network: relation
+      relation: 9051398          # "Senda Laguna Torre"
+      start: [-49.3312757, -72.8946775]
+      start_ref: relation end near node 2031899561 "Laguna Torre Trailhead"
+      end: [-49.3302266, -72.9890107]
+      end_ref: relation end, 15 m from node 4753539121 "Mirador Laguna Torre"
+      phase0_km: 8.73
+      extensions:
+        - id: mirador_maestri
+          name: Mirador Maestri (optional)
+          style: dashed
+          ways: [674139281, 650622039]  # unnamed connector + "Camino al Mirador Maestri"
+          start: [-49.3302266, -72.9890107]
+          end: [-49.3180212, -73.0019686]
+          end_ref: point on way 650622039, 25 m from node 568240369 "Mirador Maestri"
+          phase0_km: 1.94        # 10.67 total minus 8.73
+
+  - id: base_de_las_torres
+    name: Base of the Towers
+    region: torres_del_paine
+    start: Welcome Center
+    end: Mirador Las Torres
+    search_terms: ["Base Torres", "Base de las Torres", "Mirador Las Torres", "Chileno", "Ascencio", "Welcome"]
+    profile: true
+    osm:
+      network: region            # W Trek stage "Las Torres a Chileno" + unnamed paths
+      start: [-50.96518, -72.86348]
+      start_ref: node 5201266721 "Centro de Bienvenida Parque Nacional Torres del Paine"
+      end: [-50.94267, -72.94966]
+      end_ref: node 349097979 "Mirador Base Torres"
+      phase0_km: 10.30
+
+  - id: valle_frances
+    name: French Valley
+    region: torres_del_paine
+    start: Paine Grande
+    end: Mirador Británico
+    search_terms: ["Valle Francés", "Valle Frances", "Británico", "Britanico", "Italiano", "Francés"]
+    profile: true
+    osm:
+      network: region            # "Campamento Italiano a Paine Grande" + "Valle del Francés"
+      start: [-51.07265, -73.09378]
+      start_ref: node 317917047 "Refugio Vertice Paine Grande"
+      end: [-50.98268, -73.05375]
+      end_ref: node 605044715 "Mirador Británico"
+      phase0_km: 13.45
+
+  - id: glaciar_grey
+    name: Grey Glacier
+    region: torres_del_paine
+    start: Paine Grande
+    end: Mirador Grey (the viewpoint, not Refugio Grey)
+    search_terms: ["Grey", "Lago Grey", "Mirador Grey", "Glaciar Grey"]
+    profile: true
+    osm:
+      network: region            # "Campamento Grey a Paine Grande"
+      start: [-51.07265, -73.09378]
+      start_ref: node 317917047 "Refugio Vertice Paine Grande"
+      end: [-51.00217, -73.18263]
+      end_ref: node 336095935 "Mirador Grey" (near Refugio Grey)
+      phase0_km: 11.65
+
+  - id: perito_moreno
+    name: Perito Moreno walkways
+    region: el_calafate
+    start: walkway entrance
+    end: walkway loop
+    search_terms: ["Pasarela", "Perito Moreno", "Balcon", "Balcón"]
+    profile: false     # map-only companion piece; no elevation profile
+    osm:
+      network: region            # all walkway ways near the balconies; drawn as a map, no profile
+      within_m_of: [-50.46926, -73.03307]   # node 516438177 "Segundo Balcón"
+      within_m: 1000
