@@ -6,6 +6,14 @@ Context, decision, alternatives, why. Newest first.
 
 None. Phase 1 summary checked by you on 2026-10-24; phase-1 merged into main.
 
+## 2026-10-30 — Range poster, round 4
+
+- **Atmospheric tints.** Within a region, each row further back is one step paler (`depthTint`, `DEPTH_STEP` 0.04 of OKLab lightness; hue unchanged, so tints don't drift grey). Front rows keep the region colours. Steps: Laguna de los Tres → Laguna Torre → Maestri; Base of the Towers → French Valley → Grey. Separations are OKLab 4.0, 4.0, then 4.4 to the paper. The scale note says the tint shows depth, not data. Replaces the palette's `light` entries. These are small tonal steps, so check them on the press proof.
+- **Footer pinned to the bottom margin** (1.25 in, same as the sides; lowest text baseline 22.71 in). Its height is computed before drawing.
+- **Filled by row spacing, not by scaling.** Stretch stays 4×, and the plot was already as wide as the margins and label column allow (1 km = 0.87 in), so ridges are the same size as round 3. The ~4.4 in of spare space is shared equally between same-region rows; the El Chaltén–Torres del Paine gap keeps its closest spacing. This reverses round 3's choice of overlap over filling the page, as you asked.
+- **Effect on overlap (measured from the SVG):** Laguna de los Tres into Torre's row 2.1 → 0.63 in; Base of the Towers into French Valley's row 0.9 in → none (0.56 in clear); French Valley reached Grey's baseline in round 3 → 1.49 in clear. Only one overlap remains.
+- **Correction:** the round 3 report gave Laguna de los Tres's overlap as ~1.6 in; it was ~2.1 in (pitch 2.0 in, ridge 4.1 in).
+
 ## 2026-10-24 — Phase 3: Line poster, first draft
 
 - **Layout:** 18 × 24 in. Two bands with region headings: El Chaltén (Laguna de los Tres, Laguna Torre + dashed Maestri), then Torres del Paine west to east (Grey, French Valley, Base of the Towers). Panels sit side by side for comparison, not in their real positions (the footnote says so).

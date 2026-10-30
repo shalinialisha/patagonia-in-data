@@ -133,12 +133,23 @@ const PALETTE = {
   muted: "#6E685E", // secondary text
   faint: "#D9D2C4", // grid lines
   regions: {
-    // fill: the ridge; light: the same hue, lighter, for optional extensions
-    el_chalten: { fill: "#BFCBCC", light: "#DCE6E7" }, // cool grey-blue
-    torres_del_paine: { fill: "#D3C6AE", light: "#E9E0CE" }, // sandy
+    el_chalten: { fill: "#BFCBCC" }, // cool grey-blue
+    torres_del_paine: { fill: "#D3C6AE" }, // sandy
   },
   inkLight: "#E4DED2", // ink version: a faint wash for optional extensions
 };
+
+// Atmospheric perspective: far-away hills look paler. Each step back raises
+// the colour's OKLab lightness and leaves its hue alone, so a tint stays blue
+// or sandy instead of drifting grey as it would if mixed with the paper.
+// 0.04 divides the distance from the region colours to the paper into three
+// nearly equal stages (OKLab differences 4.0, 4.0, 4.4). `steps` can be a
+// whole number of rows back, plus one more for an optional extension.
+const DEPTH_STEP = 0.04;
+function depthTint(hex, steps) {
+  const [L, A, B] = hexToOklab(hex);
+  return oklabToHex([L + steps * DEPTH_STEP, A, B]);
+}
 
 // --- Elevation colour ramp (Line poster) ------------------------------------------
 // One hue (blue), light to dark, shared by every trail: 0 m light, 1200 m

@@ -11,6 +11,8 @@
 // Rows are drawn BACK TO FRONT, like a painter: the top row first, then
 // each row below it on top. Every ridge is filled with a solid colour, so
 // a nearer (lower) ridge that rises into the row above hides what's behind.
+// Within a region, rows further back are paler, as distant hills are; that
+// keeps same-coloured ridges apart. The paleness shows depth, not data.
 //
 // Data: data/processed/trails/<id>.json from the Python pipeline. Each
 // sample is [lat, lon, metres from start, raw elevation m, smoothed m].
@@ -22,7 +24,8 @@
 // ✏️ TRY THIS: how much taller than "true scale" the heights are drawn.
 // 1 = a metre up is as long as a metre across (the hikes look almost flat).
 // Bigger numbers make taller ridges; the rows space themselves so no
-// ridgeline is ever hidden (see rowBaselines).
+// ridgeline is ever hidden and the block still ends above the footnotes
+// (see rowBaselines).
 // The poster's scale note and scale bar update themselves.
 const VERTICAL_STRETCH = 4;
 
@@ -49,11 +52,13 @@ const PLOT_X0 = MARGIN + LABEL_COL; // where 0 km sits
 const PLOT_X1 = POSTER_W_IN - MARGIN - 0.55; // right edge of the plot (scale bar beyond)
 const AXIS_KM = 13.5; // the axis runs 0..13.5 km (longest hike is 13.45 km)
 const PLOT_TOP = 3.1; // highest point any ridge (or its label) may reach
-// Rows sit as close as they can while every ridgeline behind stays in view:
-// a nearer ridge must stay at least this far below any ridge behind it,
-// which leaves room for the high-point labels too.
+// A nearer ridge must stay at least this far below any ridge behind it, so
+// every ridgeline stays in view and the high-point labels have room.
 const RIDGE_CLEARANCE = 0.7;
 const LABEL_GAP = 0.3; // space between one row's label block and the next
+const BOTTOM_MARGIN = 1.25; // the credit line ends here, same as the side margins
+const FOOTER_GAP = 0.5; // between the scale note and the footnotes
+const AXIS_GAP = 0.3; // between the front row's baseline and the km axis
 const TEXT_W = POSTER_W_IN - 2 * MARGIN; // full text width, margin to margin
 const NOTE_W = 7.0; // each footnote column
 const NOTE_GAP = TEXT_W - 2 * NOTE_W; // space between the two columns
@@ -103,24 +108,38 @@ function drawPoster() {
   // Back to front: each row paints over the rows drawn before it.
   ROWS.forEach((row, i) => {
     const t = trails[row.id];
-    drawProfile(t, baselines[i]);
+    drawProfile(t, baselines[i], rowsBehindFront(i));
     const labelTop = drawRowLabel(t, row.route, baselines[i]);
     if (isFirstOfRegion(i)) drawRegionHeader(t, labelTop - inch(0.35));
   });
 
   drawScaleBar(lastBase);
-  const axisBottom = drawKmAxis(lastBase + inch(0.3));
-  // The footnotes follow straight after the range; the rest is bottom margin.
-  drawFooter(axisBottom + inch(0.5));
+  drawKmAxis(lastBase + inch(AXIS_GAP));
+  drawFooter(footerTop());
 }
 
-// Where each row's baseline goes, worked out from the data.
-// The back row sits just low enough for its tallest point to clear
-// PLOT_TOP. Each nearer row then moves down only as far as it must:
-//   - its ridge stays RIDGE_CLEARANCE below every ridge behind it, so no
-//     line is hidden (only fills are), and
-//   - its label block (and region heading) fits under the row above's label.
+// Where each row's baseline goes, worked out from the data, in two steps.
+// 1. Closest allowed: the back row sits just low enough for its tallest point
+//    to clear PLOT_TOP, and each nearer row moves down only as far as it must:
+//      - its ridge stays RIDGE_CLEARANCE below every ridge behind it, so no
+//        line is hidden (only fills are), and
+//      - its label block (and region heading) fits under the row above's label.
+// 2. Fill the page: the footnotes are pinned to the bottom margin, so the space
+//    left above them is shared equally between rows of the same region. The
+//    gap where the region changes keeps its closest spacing.
 function rowBaselines() {
+  const closest = closestBaselines();
+  const lastAllowed = footerTop() - inch(FOOTER_GAP) - axisBlockHeight();
+  const spare = Math.max(0, lastAllowed - closest[closest.length - 1]);
+  const gaps = ROWS.filter((row, i) => i > 0 && !isFirstOfRegion(i)).length;
+  let added = 0;
+  return closest.map((base, i) => {
+    if (i > 0 && !isFirstOfRegion(i)) added += spare / gaps;
+    return base + added;
+  });
+}
+
+function closestBaselines() {
   const out = [];
   ROWS.forEach((row, i) => {
     const t = trails[row.id];
@@ -136,6 +155,12 @@ function rowBaselines() {
     out.push(base);
   });
   return out;
+}
+
+// How many rows of the same region sit in front of row i (0 = the front row
+// of its region). Further back means paler; see depthTint in shared/style.js.
+function rowsBehindFront(i) {
+  return ROWS.filter((row, k) => k > i && trails[row.id].region === trails[ROWS[i].id].region).length;
 }
 
 function isFirstOfRegion(i) {
@@ -237,28 +262,37 @@ function drawKmAxis(y) {
     noStroke();
     text(km, xKm(km), y + pt(6));
   }
-  // The exaggeration, stated in numbers worked out from the scales.
-  const inPerKm = PX_PER_KM / PPI;
-  const inPer1000m = up(1000) / PPI;
   fill(PALETTE.ink);
   paragraph("km from trailhead, one-way", xKm(0), y + pt(20), 6, 10);
   fill(PALETTE.muted);
-  return paragraph(
+  paragraph(scaleNote(), xKm(0), y + pt(SCALE_NOTE_TOP_PT), PLOT_X1 - PLOT_X0, SCALE_NOTE_PT);
+}
+
+// The exaggeration, stated in numbers worked out from the scales.
+const SCALE_NOTE_TOP_PT = 36; // below the axis line
+const SCALE_NOTE_PT = 9;
+function scaleNote() {
+  const inPerKm = PX_PER_KM / PPI;
+  const inPer1000m = up(1000) / PPI;
+  const depth = MODE === "ink" ? "" : " Paler ridges are further back; the tint shows depth, not data.";
+  return (
     `Same scales in every row: 1 km across = ${inPerKm.toFixed(2)} in; 1,000 m up = ${inPer1000m.toFixed(2)} in, ` +
-      `so heights are drawn ${VERTICAL_STRETCH}× the horizontal scale. Each baseline is sea level; ` +
-      "nearer (lower) ridges hide the ones behind.",
-    xKm(0),
-    y + pt(36),
-    PLOT_X1 - PLOT_X0,
-    9,
+    `so heights are drawn ${VERTICAL_STRETCH}× the horizontal scale. Each baseline is sea level; ` +
+    `nearer (lower) ridges hide the ones behind.${depth}`
   );
 }
 
+// From the front row's baseline to the end of the scale note, in pixels.
+function axisBlockHeight() {
+  const lines = wrapToWidth(scaleNote(), PLOT_X1 - PLOT_X0, SCALE_NOTE_PT).length;
+  return inch(AXIS_GAP) + pt(SCALE_NOTE_TOP_PT) + lines * pt(SCALE_NOTE_PT) * 1.4;
+}
+
 // --- One profile ----------------------------------------------------------------
-function drawProfile(t, base) {
-  const colours = PALETTE.regions[t.region];
-  const mainFill = MODE === "ink" ? PALETTE.paper : colours.fill;
-  const extFill = MODE === "ink" ? PALETTE.inkLight : colours.light;
+function drawProfile(t, base, rowsBack) {
+  const regionFill = PALETTE.regions[t.region].fill;
+  const mainFill = MODE === "ink" ? PALETTE.paper : depthTint(regionFill, rowsBack);
+  const extFill = MODE === "ink" ? PALETTE.inkLight : depthTint(regionFill, rowsBack + 1);
 
   // 1. Solid fills first: the main ridge, then any optional extension
   //    (Laguna Torre -> Mirador Maestri), which starts where the main
@@ -394,7 +428,20 @@ function signed(m) {
 }
 
 // --- Footer: notes on the data, then the credit line ----------------------------------
-function drawFooter(top) {
+// Pinned to the bottom margin, so its height is worked out before drawing.
+const NOTE_PT = 8.5;
+const CREDIT_PT = 7.5;
+const CREDIT_GAP = 0.35; // between the footnotes and the credit line
+
+function footerTop() {
+  const { notes, credit } = footerText();
+  const noteLines = Math.max(...notes.map((n) => wrapToWidth(n, NOTE_W, NOTE_PT).length));
+  const creditLines = wrapToWidth(credit, TEXT_W, CREDIT_PT).length;
+  const height = noteLines * pt(NOTE_PT) * 1.4 + inch(CREDIT_GAP) + creditLines * pt(CREDIT_PT) * 1.4;
+  return inch(POSTER_H_IN - BOTTOM_MARGIN) - height;
+}
+
+function footerText() {
   const all = ROWS.map((r) => trails[r.id]);
 
   // Published distances, grouped by where they come from (APN, CONAF).
@@ -441,14 +488,6 @@ function drawFooter(top) {
       "than on the trail.",
   ];
 
-  noStroke();
-  fill(PALETTE.muted);
-  textStyle(NORMAL);
-  const notesBottom = Math.max(
-    paragraph(notes[0], inch(MARGIN), top, NOTE_W, 8.5),
-    paragraph(notes[1], inch(MARGIN + NOTE_W + NOTE_GAP), top, NOTE_W, 8.5),
-  );
-
   // Fetch dates come from the data files, never typed in by hand.
   const dates = new Set();
   for (const t of all) {
@@ -457,12 +496,18 @@ function drawFooter(top) {
       for (const d of seg.elevation_fetched_at) dates.add(d.slice(0, 10));
     }
   }
-  fill(PALETTE.ink);
-  paragraph(
-    creditLine(["osm", "elevation"], [...dates].sort().join(", ")),
-    inch(MARGIN),
-    notesBottom + inch(0.35),
-    TEXT_W,
-    7.5,
+  return { notes, credit: creditLine(["osm", "elevation"], [...dates].sort().join(", ")) };
+}
+
+function drawFooter(top) {
+  const { notes, credit } = footerText();
+  noStroke();
+  fill(PALETTE.muted);
+  textStyle(NORMAL);
+  const notesBottom = Math.max(
+    paragraph(notes[0], inch(MARGIN), top, NOTE_W, NOTE_PT),
+    paragraph(notes[1], inch(MARGIN + NOTE_W + NOTE_GAP), top, NOTE_W, NOTE_PT),
   );
+  fill(PALETTE.ink);
+  paragraph(credit, inch(MARGIN), notesBottom + inch(CREDIT_GAP), TEXT_W, CREDIT_PT);
 }
