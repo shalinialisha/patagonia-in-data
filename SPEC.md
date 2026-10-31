@@ -17,7 +17,7 @@ Trip window: roughly mid-December 2026 to mid-January 2027; the Patagonia hikes 
 ### Principles
 
 1. **Real data, honestly labeled.** Every poster has a small, legible credit line: data sources, dates, and the exact attribution each source asks for (OpenStreetMap, Open-Meteo CC BY 4.0, Copernicus DEM, ERA5 / Copernicus Climate Change Service; wording in `docs/data-notes.md`). Don't fake a trail line or invent a number to make something prettier. If a trail isn't in OpenStreetMap the way we expect, tell me.
-2. **Print first.** Posters are designed at real print size (16 × 20 in for the whole series; the Perito Moreno companion is smaller, proposed 11 × 14 in) and exported as vector (SVG/PDF) for print; a 300 dpi PNG only as a fallback or preview and exported as print-ready files; the screen is a preview.
+2. **Print first.** Posters are designed at real print size (16 × 20 in for the whole series; the Perito Moreno companion is 11 × 14 in) and exported as vector (SVG/PDF) for print; a 300 dpi PNG only as a fallback or preview and exported as print-ready files; the screen is a preview.
 3. **Reproducible.** One command fetches the data (cached locally, with fetch dates) and one renders every poster.
 4. **Readable code for a learner.** Small sketches, commented in plain English, so I can change them myself.
 
