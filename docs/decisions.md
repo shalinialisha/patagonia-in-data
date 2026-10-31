@@ -6,6 +6,27 @@ Context, decision, alternatives, why. Newest first.
 
 None. Phase 1 summary checked by you on 2026-10-24; phase-1 merged into main.
 
+## 2026-10-30 — Range poster, round 5: tight rows, fit the page to the drawing
+
+- **Tight row spacing is back; round 4's wide spacing is dropped.** You: the overlap is what makes it a range. Atmospheric tints stay. Spacing is the closest allowed (`RIDGE_CLEARANCE` 0.7 in, labels fit), with no padding.
+- **Page size is now a parameter** (`?size=WxH`). The km axis takes the full width unless the block would be too tall; then `fitPlot()` narrows it until the block fits, because at a fixed 4× stretch heights grow with the km scale. The sketch reports its layout in `data-layout`. Footnotes stay pinned to the 1.25 in bottom margin.
+- **Measured at tight spacing, 4×** (spare = height left beyond the normal 0.5 in gap above the footnotes):
+
+| Page (in) | Plot wide (of max) | 1 km | Spare height | Overlap: Tres / French Valley / Base |
+|---|---|---|---|---|
+| 24 × 18 | 10.0 (of 17.7) | 0.74 | 0; 4.72 too tall at full width | 1.70 / −0.11 / 0.68 |
+| 18 × 24 | 11.7 | 0.87 | 4.44 | 2.11 / −0.01 / 0.92 |
+| 16 × 20 | 9.7 | 0.72 | 1.71 | 1.63 / −0.13 / 0.64 |
+| 20 × 24 | 13.7 | 1.01 | 3.34 | 2.59 / 0.11 / 1.20 |
+| 24 × 30 | 17.7 | 1.31 | 7.28 | 3.55 / 0.34 / 1.75 |
+| 18 × 18 | 8.97 (of 11.7) | 0.66 | 0; 1.56 too tall at full width | 1.45 / −0.17 / 0.54 |
+| 20 × 20 | 12.65 (of 13.7) | 0.94 | 0; 0.66 too tall at full width | 2.34 / 0.04 / 1.05 |
+| 12 × 18 | 5.7 | 0.42 | 1.09 | 0.67 / −0.36 / 0.09 |
+
+- **Option 1, landscape 24 × 18:** full-width km scale doesn't fit. Fitted plot is 10.0 in, leaving a column about 7.7 × 12 in empty on the right.
+- **Option 2, portrait 16 × 20:** recommended portrait size; a 2.2 in band remains above the footnotes (1.71 spare + the 0.5 gap).
+- **Pending your choice of page.** `range` stays 18 × 24 until then; variants `landscape` and `portrait` export `range_24x18.*` and `range_16x20.*`. No new data added. El Chaltén trailhead to Welcome Center is 182 km (from the trail files).
+
 ## 2026-10-30 — Range poster, round 4
 
 - **Atmospheric tints.** Within a region, each row further back is one step paler (`depthTint`, `DEPTH_STEP` 0.04 of OKLab lightness; hue unchanged, so tints don't drift grey). Front rows keep the region colours. Steps: Laguna de los Tres → Laguna Torre → Maestri; Base of the Towers → French Valley → Grey. Separations are OKLab 4.0, 4.0, then 4.4 to the paper. The scale note says the tint shows depth, not data. Replaces the palette's `light` entries. These are small tonal steps, so check them on the press proof.

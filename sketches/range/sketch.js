@@ -20,12 +20,12 @@
 // describes that drawn line (start and end are the same in both columns).
 //
 // Colours: open index.html?colors=tint or index.html?colors=ink.
+// Page size: add &size=WIDTHxHEIGHT in inches, e.g. ?colors=tint&size=16x20.
 
 // ✏️ TRY THIS: how much taller than "true scale" the heights are drawn.
 // 1 = a metre up is as long as a metre across (the hikes look almost flat).
 // Bigger numbers make taller ridges; the rows space themselves so no
-// ridgeline is ever hidden and the block still ends above the footnotes
-// (see rowBaselines).
+// ridgeline is ever hidden (see rowBaselines).
 // The poster's scale note and scale bar update themselves.
 const VERTICAL_STRETCH = 4;
 
@@ -42,14 +42,20 @@ const ROWS = [
   { id: "base_de_las_torres", route: "Welcome Center → Mirador Base Torres" },
 ];
 
-const MODE = new URLSearchParams(location.search).get("colors") === "ink" ? "ink" : "tint";
+const QUERY = new URLSearchParams(location.search);
+const MODE = QUERY.get("colors") === "ink" ? "ink" : "tint";
+
+// The page size in inches. The drawing is laid out to fit whatever this is.
+const [PAGE_W, PAGE_H] = (QUERY.get("size") || `${POSTER_W_IN}x${POSTER_H_IN}`).split("x").map(Number);
+// Tell the browser's print engine the same size, for the PDF export.
+document.head.insertAdjacentHTML("beforeend", `<style>@page { size: ${PAGE_W}in ${PAGE_H}in; margin: 0; }</style>`);
 
 // --- Layout, in inches (see inch() in shared/style.js) -------------------
 const MARGIN = 1.25; // left and right page margin
 const LABEL_COL = 3.25; // width of the text column left of the profiles
 const LABEL_W = 3.0; // text in that column wraps to this width
 const PLOT_X0 = MARGIN + LABEL_COL; // where 0 km sits
-const PLOT_X1 = POSTER_W_IN - MARGIN - 0.55; // right edge of the plot (scale bar beyond)
+const SCALE_STRIP = 0.55; // room right of the plot for the scale bar
 const AXIS_KM = 13.5; // the axis runs 0..13.5 km (longest hike is 13.45 km)
 const PLOT_TOP = 3.1; // highest point any ridge (or its label) may reach
 // A nearer ridge must stay at least this far below any ridge behind it, so
@@ -57,15 +63,22 @@ const PLOT_TOP = 3.1; // highest point any ridge (or its label) may reach
 const RIDGE_CLEARANCE = 0.7;
 const LABEL_GAP = 0.3; // space between one row's label block and the next
 const BOTTOM_MARGIN = 1.25; // the credit line ends here, same as the side margins
+const MAX_PLOT_W = PAGE_W - 2 * MARGIN - LABEL_COL - SCALE_STRIP; // widest the margins allow
 const FOOTER_GAP = 0.5; // between the scale note and the footnotes
 const AXIS_GAP = 0.3; // between the front row's baseline and the km axis
-const TEXT_W = POSTER_W_IN - 2 * MARGIN; // full text width, margin to margin
-const NOTE_W = 7.0; // each footnote column
-const NOTE_GAP = TEXT_W - 2 * NOTE_W; // space between the two columns
+const TEXT_W = PAGE_W - 2 * MARGIN; // full text width, margin to margin
+const NOTE_GAP = 1.5; // space between the two footnote columns
+const NOTE_W = (TEXT_W - NOTE_GAP) / 2; // each footnote column
 
 // The scales. Everything else is measured with these two functions.
-const PX_PER_KM = inch(PLOT_X1 - PLOT_X0) / AXIS_KM;
-const PX_PER_M = (PX_PER_KM / 1000) * VERTICAL_STRETCH;
+// fitPlot() sets them once the trail data has loaded.
+let plotW = MAX_PLOT_W; // width of the km axis on paper, in inches
+let PX_PER_KM, PX_PER_M;
+function setPlotWidth(widthIn) {
+  plotW = widthIn;
+  PX_PER_KM = inch(plotW) / AXIS_KM;
+  PX_PER_M = (PX_PER_KM / 1000) * VERTICAL_STRETCH;
+}
 function xKm(km) {
   return inch(PLOT_X0) + km * PX_PER_KM;
 }
@@ -84,11 +97,13 @@ function preload() {
 
 function setup() {
   // SVG renderer (p5.js-svg): every shape becomes a vector element.
-  createCanvas(inch(POSTER_W_IN), inch(POSTER_H_IN), SVG);
+  createCanvas(inch(PAGE_W), inch(PAGE_H), SVG);
   noLoop();
+  fitPlot();
   // Draw only once the fonts are in, then tell the export script we're done.
   loadPosterFonts().then(() => {
     drawPoster();
+    document.body.dataset.layout = JSON.stringify(layoutReport());
     document.body.dataset.done = "1";
   });
 }
@@ -118,28 +133,55 @@ function drawPoster() {
   drawFooter(footerTop());
 }
 
-// Where each row's baseline goes, worked out from the data, in two steps.
-// 1. Closest allowed: the back row sits just low enough for its tallest point
-//    to clear PLOT_TOP, and each nearer row moves down only as far as it must:
-//      - its ridge stays RIDGE_CLEARANCE below every ridge behind it, so no
-//        line is hidden (only fills are), and
-//      - its label block (and region heading) fits under the row above's label.
-// 2. Fill the page: the footnotes are pinned to the bottom margin, so the space
-//    left above them is shared equally between rows of the same region. The
-//    gap where the region changes keeps its closest spacing.
-function rowBaselines() {
-  const closest = closestBaselines();
-  const lastAllowed = footerTop() - inch(FOOTER_GAP) - axisBlockHeight();
-  const spare = Math.max(0, lastAllowed - closest[closest.length - 1]);
-  const gaps = ROWS.filter((row, i) => i > 0 && !isFirstOfRegion(i)).length;
-  let added = 0;
-  return closest.map((base, i) => {
-    if (i > 0 && !isFirstOfRegion(i)) added += spare / gaps;
-    return base + added;
-  });
+// The km axis is as wide as the margins allow, unless that makes the block
+// too tall for the page. Heights grow with the km scale (the stretch is fixed),
+// so then we narrow the plot until the block just fits above the footnotes.
+function fitPlot() {
+  setPlotWidth(MAX_PLOT_W);
+  overflowAtFullWidth = -roomLeft();
+  if (roomLeft() >= 0) return;
+  let lo = 1;
+  let hi = MAX_PLOT_W;
+  for (let i = 0; i < 40; i++) {
+    setPlotWidth((lo + hi) / 2);
+    if (roomLeft() >= 0) lo = plotW;
+    else hi = plotW;
+  }
+  setPlotWidth(lo);
+}
+let overflowAtFullWidth = 0; // pixels the block would run over at full width
+
+// Pixels to spare between the scale note and the footnote gap (negative = too tall).
+function roomLeft() {
+  const b = rowBaselines();
+  return footerTop() - inch(FOOTER_GAP) - axisBlockHeight() - b[b.length - 1];
 }
 
-function closestBaselines() {
+// What the layout came to, in inches, for comparing page sizes.
+function layoutReport() {
+  const b = rowBaselines();
+  const r2 = (v) => Math.round(v * 100) / 100;
+  return {
+    page: `${PAGE_W}x${PAGE_H}`,
+    plot_in: r2(plotW),
+    max_plot_in: r2(MAX_PLOT_W),
+    in_per_km: r2(PX_PER_KM / PPI),
+    in_per_1000m: r2(up(1000) / PPI),
+    block_top_to_scale_note_in: r2((b[b.length - 1] + axisBlockHeight()) / PPI - PLOT_TOP),
+    overflow_at_full_width_in: r2(Math.max(0, overflowAtFullWidth) / PPI),
+    spare_height_in: r2(roomLeft() / PPI),
+    pitches_in: b.slice(1).map((y, i) => r2((y - b[i]) / PPI)),
+    overlap_in: b.slice(1).map((y, i) => r2((up(maxSmoothed(trails[ROWS[i + 1].id])) - (y - b[i])) / PPI)),
+  };
+}
+
+// Where each row's baseline goes, worked out from the data. The back row sits
+// just low enough for its tallest point to clear PLOT_TOP, and each nearer row
+// moves down only as far as it must:
+//   - its ridge stays RIDGE_CLEARANCE below every ridge behind it, so no line
+//     is hidden (only fills are), and
+//   - its label block (and region heading) fits under the row above's label.
+function rowBaselines() {
   const out = [];
   ROWS.forEach((row, i) => {
     const t = trails[row.id];
@@ -265,7 +307,7 @@ function drawKmAxis(y) {
   fill(PALETTE.ink);
   paragraph("km from trailhead, one-way", xKm(0), y + pt(20), 6, 10);
   fill(PALETTE.muted);
-  paragraph(scaleNote(), xKm(0), y + pt(SCALE_NOTE_TOP_PT), PLOT_X1 - PLOT_X0, SCALE_NOTE_PT);
+  paragraph(scaleNote(), xKm(0), y + pt(SCALE_NOTE_TOP_PT), plotW, SCALE_NOTE_PT);
 }
 
 // The exaggeration, stated in numbers worked out from the scales.
@@ -284,7 +326,7 @@ function scaleNote() {
 
 // From the front row's baseline to the end of the scale note, in pixels.
 function axisBlockHeight() {
-  const lines = wrapToWidth(scaleNote(), PLOT_X1 - PLOT_X0, SCALE_NOTE_PT).length;
+  const lines = wrapToWidth(scaleNote(), plotW, SCALE_NOTE_PT).length;
   return inch(AXIS_GAP) + pt(SCALE_NOTE_TOP_PT) + lines * pt(SCALE_NOTE_PT) * 1.4;
 }
 
@@ -438,7 +480,7 @@ function footerTop() {
   const noteLines = Math.max(...notes.map((n) => wrapToWidth(n, NOTE_W, NOTE_PT).length));
   const creditLines = wrapToWidth(credit, TEXT_W, CREDIT_PT).length;
   const height = noteLines * pt(NOTE_PT) * 1.4 + inch(CREDIT_GAP) + creditLines * pt(CREDIT_PT) * 1.4;
-  return inch(POSTER_H_IN - BOTTOM_MARGIN) - height;
+  return inch(PAGE_H - BOTTOM_MARGIN) - height;
 }
 
 function footerText() {
