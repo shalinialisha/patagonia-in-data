@@ -6,6 +6,26 @@ Context, decision, alternatives, why. Newest first.
 
 None. Phase 1 summary checked by you on 2026-10-24; phase-1 merged into main.
 
+## 2026-10-30 — Series size 16 × 20; Range final layout; Line round 2
+
+### Series page size
+
+- **16 × 20 in portrait for the whole series** (Range, Line, Daylight, Wind, Du Bois edition). `POSTER_W_IN` / `POSTER_H_IN` in `shared/style.js`; SPEC.md updated. Perito Moreno stays a smaller companion, proposed **11 × 14 in** (to confirm when that poster starts).
+- This closes round 5's pending choice: option 2, portrait 16 × 20. Landscape and the other sizes were rejected for the reasons in the round 5 table; `?size=` remains in the Range sketch, but the `landscape` and `portrait` export variants are gone.
+
+### Range at 16 × 20
+
+- Tight rows and atmospheric tints kept. The 1.71 in of spare height is split, 0.86 in under the header and 0.86 in above the footnotes (`blockShift`), never between rows. 1 km = 0.72 in; 1,000 m = 2.87 in; 4× stretch. Overlap: Laguna de los Tres 1.63 in, Base of the Towers 0.64 in; French Valley stops 0.13 in short of Grey's row.
+
+### Line at 16 × 20
+
+- **Map scale 1:65,000** (1 km = 0.61 in), down from 1:45,000. `chooseScale()` tries round scales largest first. Height is the limit, not width: the two tallest panels stack (4.85 + 10.03 km). It fits with `BAND_GAP` trimmed from 0.55 to 0.50 in (without that, 1:70,000); 0.05 in of height is left, split as on Range. Round scales tried: every 5,000 up to 80,000, then 90,000 and 100,000.
+- **Colour ramp widened:** `#b7d3f6` (0 m), `#70aaf0` (300), `#327fde` (600), `#1859a7` (900), `#0d366b` (1200). Darkest stop unchanged; stops evenly spaced in OKLab lightness; lightness range 0.858–0.338, was 0.717–0.338.
+- **Validator** (`--ordinal --surface #F3EEE3`): monotone lightness, adjacent gaps and single hue (spread 3°) pass. Light-end contrast **fails by design** at 1.33:1 against the 2:1 floor, because you asked for a pale end just darker than the paper. `#cde2fb` (1.14:1) was rejected as too close to the paper; `#9ec5f4` (1.55:1) was the less extreme alternative.
+- **Consequence on the poster (contrast on paper at lowest / median / highest drawn elevation):** Grey 1.40 / 1.58 / 1.99; French Valley 1.40 / 1.64 / 4.52; Base of the Towers 1.59 / 2.60 / 5.66; Laguna Torre 2.54 / 3.31 / 3.71; Laguna de los Tres 2.45 / 4.39 / 10.03. Grey stays under 2:1 everywhere, so it needs checking on a printed proof.
+- **Start and end points labelled** in the same 8.5 pt muted type as "Mirador Maestri (optional)". Sides are set per point in `BANDS`. `LINE_PT` was already 3.
+- Panels now spread across the band (gap capped at 2 in). The label's minimum width (3.3 in) keeps it to one line. Footer pinned to the bottom margin. Check sheet numbers now come from the data.
+
 ## 2026-10-30 — Range poster, round 5: tight rows, fit the page to the drawing
 
 - **Tight row spacing is back; round 4's wide spacing is dropped.** You: the overlap is what makes it a range. Atmospheric tints stay. Spacing is the closest allowed (`RIDGE_CLEARANCE` 0.7 in, labels fit), with no padding.
@@ -25,7 +45,7 @@ None. Phase 1 summary checked by you on 2026-10-24; phase-1 merged into main.
 
 - **Option 1, landscape 24 × 18:** full-width km scale doesn't fit. Fitted plot is 10.0 in, leaving a column about 7.7 × 12 in empty on the right.
 - **Option 2, portrait 16 × 20:** recommended portrait size; a 2.2 in band remains above the footnotes (1.71 spare + the 0.5 gap).
-- **Pending your choice of page.** `range` stays 18 × 24 until then; variants `landscape` and `portrait` export `range_24x18.*` and `range_16x20.*`. No new data added. El Chaltén trailhead to Welcome Center is 182 km (from the trail files).
+- **Page choice pending at the time** (settled in the entry above). `range` stayed 18 × 24 until then; variants `landscape` and `portrait` export `range_24x18.*` and `range_16x20.*`. No new data added. El Chaltén trailhead to Welcome Center is 182 km (from the trail files).
 
 ## 2026-10-30 — Range poster, round 4
 

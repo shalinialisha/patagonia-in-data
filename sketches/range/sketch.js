@@ -118,7 +118,7 @@ function drawPoster() {
   const lastBase = baselines[baselines.length - 1];
 
   drawHeader();
-  drawKmGrid(inch(PLOT_TOP), lastBase);
+  drawKmGrid(inch(PLOT_TOP) + blockShift, lastBase);
 
   // Back to front: each row paints over the rows drawn before it.
   ROWS.forEach((row, i) => {
@@ -137,9 +137,15 @@ function drawPoster() {
 // too tall for the page. Heights grow with the km scale (the stretch is fixed),
 // so then we narrow the plot until the block just fits above the footnotes.
 function fitPlot() {
+  blockShift = 0;
   setPlotWidth(MAX_PLOT_W);
   overflowAtFullWidth = -roomLeft();
-  if (roomLeft() >= 0) return;
+  if (roomLeft() >= 0) {
+    // Spare height never goes between rows: half opens up under the header,
+    // half stays above the footnotes.
+    blockShift = roomLeft() / 2;
+    return;
+  }
   let lo = 1;
   let hi = MAX_PLOT_W;
   for (let i = 0; i < 40; i++) {
@@ -150,6 +156,7 @@ function fitPlot() {
   setPlotWidth(lo);
 }
 let overflowAtFullWidth = 0; // pixels the block would run over at full width
+let blockShift = 0; // pixels the whole block moves down from PLOT_TOP
 
 // Pixels to spare between the scale note and the footnote gap (negative = too tall).
 function roomLeft() {
@@ -169,7 +176,8 @@ function layoutReport() {
     in_per_1000m: r2(up(1000) / PPI),
     block_top_to_scale_note_in: r2((b[b.length - 1] + axisBlockHeight()) / PPI - PLOT_TOP),
     overflow_at_full_width_in: r2(Math.max(0, overflowAtFullWidth) / PPI),
-    spare_height_in: r2(roomLeft() / PPI),
+    spare_height_in: r2((roomLeft() + blockShift) / PPI),
+    block_shift_in: r2(blockShift / PPI),
     pitches_in: b.slice(1).map((y, i) => r2((y - b[i]) / PPI)),
     overlap_in: b.slice(1).map((y, i) => r2((up(maxSmoothed(trails[ROWS[i + 1].id])) - (y - b[i])) / PPI)),
   };
@@ -186,7 +194,7 @@ function rowBaselines() {
   ROWS.forEach((row, i) => {
     const t = trails[row.id];
     if (i === 0) {
-      out.push(inch(PLOT_TOP) + up(maxSmoothed(t)) + inch(LABEL_GAP));
+      out.push(inch(PLOT_TOP) + blockShift + up(maxSmoothed(t)) + inch(LABEL_GAP));
       return;
     }
     let base = out[i - 1] + labelHeight(t, row.route) + inch(LABEL_GAP);

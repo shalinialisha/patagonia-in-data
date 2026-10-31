@@ -41,8 +41,8 @@ function drawSheet() {
   textStyle(NORMAL);
   fill(PALETTE.muted);
   paragraph(
-    "One hue, light to dark, shared by every trail. Only lightness changes, so the order survives colour " +
-      "blindness and greyscale printing. The lightest end still stands out from the paper (2.16:1), so low trails stay visible.",
+    "One hue, pale to dark, shared by every trail. Only lightness changes, so the order survives colour " +
+      `blindness and greyscale printing. The pale end sits just darker than the paper (${contrastRatio(ELEVATION_RAMP[0][1], PALETTE.paper).toFixed(2)}:1).`,
     inch(M), inch(0.95), W_IN - 2 * M, 10,
   );
 
@@ -111,8 +111,8 @@ function drawSheet() {
   fill(PALETTE.muted);
   text(`line weight ${LINE_PT} pt, north up`, mapX, inch(1.9) + pt(12));
   const kmIn = 0.32; // inches per km on this sheet
-  drawTrailFromAbove(tres, mapX, inch(2.4), kmIn, "Laguna de los Tres (401–1182 m)");
-  drawTrailFromAbove(grey, mapX, inch(5.0), kmIn, "Grey Glacier (39–272 m)");
+  drawTrailFromAbove(tres, mapX, inch(2.4), kmIn, rangeLabel(tres));
+  drawTrailFromAbove(grey, mapX, inch(5.0), kmIn, rangeLabel(grey));
   // Scale bar: 1 km.
   stroke(PALETTE.ink);
   strokeWeight(1);
@@ -127,6 +127,12 @@ function drawSheet() {
     creditLine(["osm", "elevation"], tres.sources.osm_fetched_at.slice(0, 10)),
     inch(M), inch(H_IN - 0.75), W_IN - 2 * M, 6.5,
   );
+}
+
+// Trail name and its lowest and highest drawn elevations, from the data.
+function rangeLabel(t) {
+  const h = t.samples.map((s) => s[4]);
+  return `${t.name} (${Math.round(Math.min(...h))}–${Math.round(Math.max(...h))} m)`;
 }
 
 // A trail seen from above. For a small area, a flat map is fine if we

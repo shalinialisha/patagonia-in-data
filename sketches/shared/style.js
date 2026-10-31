@@ -5,9 +5,11 @@
 // We draw in CSS pixels. The browser (and SVG) treat 1 inch as 96 px, so an
 // 18 x 24 inch poster is 1728 x 2304 px. The SVG and PDF stay vector at any
 // size; only the PNG preview is turned into pixels (at 300 dpi) on export.
+// Every poster in the series is 16 x 20 in (Perito Moreno, the small
+// companion, sets its own size).
 const PPI = 96;
-const POSTER_W_IN = 18;
-const POSTER_H_IN = 24;
+const POSTER_W_IN = 16;
+const POSTER_H_IN = 20;
 
 // Inches to pixels, so layouts can be written in inches.
 function inch(n) {
@@ -152,15 +154,16 @@ function depthTint(hex, steps) {
 }
 
 // --- Elevation colour ramp (Line poster) ------------------------------------------
-// One hue (blue), light to dark, shared by every trail: 0 m light, 1200 m
-// dark. Steps 300-700 of the dataviz skill's validated blue ramp; the light
-// end still clears the paper at 2.16:1 so low trails stay visible. Lightness
-// alone carries the order, so it survives colour blindness and greyscale.
+// One hue (blue), pale to dark, shared by every trail: 0 m pale, 1200 m dark.
+// The stops are evenly spaced in lightness and end at the darkest blue of the
+// dataviz skill's reference ramp. The pale end sits just darker than the paper
+// (1.33:1) on purpose, so low trails read as low; lightness alone carries the
+// order, so it survives colour blindness and greyscale.
 const ELEVATION_RAMP = [
-  [0, "#6da7ec"],
-  [300, "#3987e5"],
-  [600, "#256abf"],
-  [900, "#184f95"],
+  [0, "#b7d3f6"],
+  [300, "#70aaf0"],
+  [600, "#327fde"],
+  [900, "#1859a7"],
   [1200, "#0d366b"],
 ];
 

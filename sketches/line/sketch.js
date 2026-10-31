@@ -10,8 +10,9 @@
 // At 49-51°S, cos(latitude) is about 0.65, so without it every trail would
 // look half again too wide.
 //
-// Every panel uses the SAME map scale (1:45,000 on the 18 x 24 in print),
-// so the trails' sizes compare, and north is up in every panel.
+// Every panel uses the SAME map scale, so the trails' sizes compare, and
+// north is up in every panel. chooseScale() picks the largest round scale
+// that fits the 16 x 20 in page.
 //
 // Colour = smoothed elevation from the pipeline (the same line the Range
 // poster draws), on one shared scale: ELEVATION_RAMP in shared/style.js.
@@ -20,33 +21,66 @@
 // a room; thinner shows the switchbacks. Try 2 or 4.
 const LINE_PT = 3;
 
-// The map scale: 1 cm on paper = this many cm on the ground.
-const SCALE = 45000;
-const IN_PER_KM = 100000 / 2.54 / SCALE; // 1 km is 100,000 cm, so ~0.875 in
+// Round map scales to try, largest first. 1:65,000 means 1 cm on paper is
+// 65,000 cm (650 m) on the ground.
+const ROUND_SCALES = [45000, 50000, 55000, 60000, 65000, 70000, 75000, 80000, 90000, 100000];
+let SCALE;
+let IN_PER_KM;
+function setScale(scale) {
+  SCALE = scale;
+  IN_PER_KM = 100000 / 2.54 / scale; // 1 km is 100,000 cm; 2.54 cm to the inch
+}
 
 // Panels, grouped by region. Torres del Paine runs west to east.
+// startAt / endAt: which side of the point its label sits on, chosen by eye
+// so no label crosses its own line (right, left, above or below).
 const BANDS = [
   [
-    { id: "laguna_de_los_tres", route: "El Chaltén → Laguna de los Tres" },
-    { id: "laguna_torre", route: "El Chaltén → Laguna Torre" },
+    {
+      id: "laguna_de_los_tres", route: "El Chaltén → Laguna de los Tres",
+      start: "El Chaltén", startAt: "left", end: "Laguna de los Tres", endAt: "below",
+    },
+    {
+      id: "laguna_torre", route: "El Chaltén → Laguna Torre",
+      start: "El Chaltén", startAt: "above", end: "Laguna Torre", endAt: "left",
+    },
   ],
   [
-    { id: "glaciar_grey", route: "Paine Grande → Mirador Grey" },
-    { id: "valle_frances", route: "Paine Grande → Mirador Británico" },
-    { id: "base_de_las_torres", route: "Welcome Center → Mirador Base Torres" },
+    {
+      id: "glaciar_grey", route: "Paine Grande → Mirador Grey",
+      start: "Paine Grande", startAt: "below", end: "Mirador Grey", endAt: "right",
+    },
+    {
+      id: "valle_frances", route: "Paine Grande → Mirador Británico",
+      start: "Paine Grande", startAt: "right", end: "Mirador Británico", endAt: "right",
+    },
+    {
+      id: "base_de_las_torres", route: "Welcome Center → Mirador Base Torres",
+      start: "Welcome Center", startAt: "above", end: "Mirador Base Torres", endAt: "left",
+    },
   ],
 ];
 
 // --- Layout, in inches ---------------------------------------------------------
 const MARGIN = 1.25;
+const BOTTOM_MARGIN = 1.25; // the credit line ends here, same as the sides
 const TEXT_W = POSTER_W_IN - 2 * MARGIN;
-const PANEL_GAP = 0.5; // between panels in a band
-const LABEL_H = 0.9; // panel label block above each map
+const PANEL_GAP = 0.5; // smallest gap between panels in a band
+const LABEL_MIN_W = 3.3; // a narrow trail still gets a one-line label
+const FIRST_BAND_TOP = 3.0; // where the first region heading's rule sits
+const BAND_GAP = 0.5; // from the bottom of one band's maps to the next rule
+const LABEL_H = 1.15; // from under a region heading to the top of its maps
 const LABEL_GAP = 0.3; // between a panel label and the top of its map
-const FIRST_BAND_TOP = 3.15; // where the first region heading's rule sits
-const BAND_GAP = 0.55; // from the bottom of one band's maps to the next rule
+const KEY_H = 0.75; // height of the key row
+const KEY_GAP = 0.3; // between the key and the footnotes
+const NOTE_GAP = 1.5; // between the two footnote columns
+const NOTE_W = (TEXT_W - NOTE_GAP) / 2;
+const NOTE_PT = 8.5;
+const CREDIT_PT = 7.5;
+const CREDIT_GAP = 0.35;
 
 let trails = {};
+let blockShift = 0; // pixels the maps move down from FIRST_BAND_TOP
 
 function preload() {
   for (const band of BANDS) {
@@ -57,13 +91,75 @@ function preload() {
 function setup() {
   createCanvas(inch(POSTER_W_IN), inch(POSTER_H_IN), SVG);
   noLoop();
+  chooseScale();
   loadPosterFonts().then(() => {
     drawPoster();
+    document.body.dataset.layout = JSON.stringify(layoutReport());
     document.body.dataset.done = "1";
   });
 }
 
 function draw() {}
+
+// The largest round scale at which every band fits the page width and all
+// the maps end above the key. Spare height goes half under the header and
+// half above the key, as on the Range poster, never between bands.
+function chooseScale() {
+  blockShift = 0;
+  for (const scale of ROUND_SCALES) {
+    setScale(scale);
+    if (roomLeft() >= 0 && BANDS.every((band) => bandWidthIn(band) <= TEXT_W)) break;
+  }
+  blockShift = Math.max(0, roomLeft()) / 2;
+}
+
+// Pixels between the bottom of the maps and the top of the key.
+function roomLeft() {
+  const tops = bandTops();
+  const last = BANDS.length - 1;
+  return keyTop() - inch(KEY_GAP) - (mapTop(tops[last]) + bandHeight(BANDS[last]));
+}
+
+function keyTop() {
+  return footerTop() - inch(KEY_GAP) - inch(KEY_H);
+}
+
+function bandHeight(band) {
+  return Math.max(...band.map((p) => inch(projection(trails[p.id]).heightIn)));
+}
+
+function panelWidthIn(p) {
+  return Math.max(projection(trails[p.id]).widthIn, LABEL_MIN_W);
+}
+
+function bandWidthIn(band) {
+  return band.reduce((sum, p) => sum + panelWidthIn(p), 0) + PANEL_GAP * (band.length - 1);
+}
+
+// Where each band's region heading rule sits.
+function bandTops() {
+  const tops = [inch(FIRST_BAND_TOP) + blockShift];
+  for (let b = 1; b < BANDS.length; b++) {
+    tops.push(mapTop(tops[b - 1]) + bandHeight(BANDS[b - 1]) + inch(BAND_GAP));
+  }
+  return tops;
+}
+
+function mapTop(bandTop) {
+  return bandTop + regionHeadingHeight() + inch(LABEL_H);
+}
+
+// What the layout came to, in inches.
+function layoutReport() {
+  const r2 = (v) => Math.round(v * 100) / 100;
+  return {
+    scale: SCALE,
+    in_per_km: r2(IN_PER_KM),
+    band_widths_in: BANDS.map((b) => r2(bandWidthIn(b))),
+    spare_height_in: r2((roomLeft() + blockShift) / PPI),
+    block_shift_in: r2(blockShift / PPI),
+  };
+}
 
 function drawPoster() {
   background(PALETTE.paper);
@@ -76,26 +172,27 @@ function drawPoster() {
     12.5,
   );
 
-  let bandBottom = 0;
+  const tops = bandTops();
   BANDS.forEach((band, b) => {
-    const top = b === 0 ? inch(FIRST_BAND_TOP) : bandBottom + inch(BAND_GAP);
+    const top = tops[b];
     regionHeading(trails[band[0].id], inch(MARGIN), top + regionHeadingHeight(), TEXT_W);
-    // Panels side by side, each as wide as its trail at the shared scale.
+    // Panels share out the band's width, each as wide as its trail at the
+    // shared scale, so the last one ends at the right margin.
+    const used = band.reduce((sum, p) => sum + panelWidthIn(p), 0);
+    const gap = band.length > 1 ? Math.min((TEXT_W - used) / (band.length - 1), 2) : 0;
     let x = inch(MARGIN);
-    const mapTop = top + regionHeadingHeight() + inch(0.35) + inch(LABEL_H);
     for (const p of band) {
       const t = trails[p.id];
       const proj = projection(t);
-      drawPanelLabel(t, p.route, x, mapTop - inch(LABEL_GAP), proj.widthIn);
-      drawTrail(t, proj, x, mapTop);
-      bandBottom = Math.max(bandBottom, mapTop + inch(proj.heightIn));
-      x += inch(proj.widthIn + PANEL_GAP);
+      const yMap = mapTop(top);
+      drawPanelLabel(t, p.route, x, yMap - inch(LABEL_GAP));
+      drawTrail(t, p, proj, x, yMap);
+      x += inch(panelWidthIn(p) + gap);
     }
   });
 
-  const keyTop = bandBottom + inch(0.6);
-  drawLegend(keyTop);
-  drawFooter(keyTop + inch(1.2));
+  drawLegend(keyTop() + pt(10));
+  drawFooter(footerTop());
 }
 
 // --- Projection -------------------------------------------------------------------
@@ -105,7 +202,7 @@ function projection(t) {
   const lines = [t.line, ...(t.extensions || []).map((e) => e.line)];
   const all = lines.flat();
   const lat0 = all.reduce((s, p) => s + p[0], 0) / all.length; // the trail's middle latitude
-  const kmPerDegLat = (Math.PI / 180) * EARTH_RADIUS_M / 1000;
+  const kmPerDegLat = ((Math.PI / 180) * EARTH_RADIUS_M) / 1000;
   const kmPerDegLon = kmPerDegLat * Math.cos(radians(lat0));
   const east = (p) => p[1] * kmPerDegLon;
   const north = (p) => p[0] * kmPerDegLat;
@@ -121,7 +218,7 @@ function projection(t) {
 }
 
 // --- One trail ----------------------------------------------------------------------
-function drawTrail(t, proj, left, top) {
+function drawTrail(t, panel, proj, left, top) {
   const px = (p) => left + inch(proj.x(p));
   const py = (p) => top + inch(proj.y(p));
   // The optional extension first (dashed), so the main line sits on top.
@@ -129,15 +226,37 @@ function drawTrail(t, proj, left, top) {
     colouredLine(ext.line, ext.samples, px, py, true);
     const end = ext.line[ext.line.length - 1];
     endDot(px(end), py(end));
-    noStroke();
-    fill(PALETTE.muted);
-    textSize(pt(8.5));
-    textAlign(LEFT, CENTER);
-    text("Mirador Maestri (optional)", px(end) + pt(8), py(end));
+    pointLabel("Mirador Maestri (optional)", px(end), py(end), "right");
   }
   colouredLine(t.line, t.samples, px, py);
-  startRing(px(t.line[0]), py(t.line[0]));
-  endDot(px(t.line[t.line.length - 1]), py(t.line[t.line.length - 1]));
+  const first = t.line[0];
+  const last = t.line[t.line.length - 1];
+  startRing(px(first), py(first));
+  endDot(px(last), py(last));
+  pointLabel(panel.start, px(first), py(first), panel.startAt);
+  pointLabel(panel.end, px(last), py(last), panel.endAt);
+}
+
+// A start or end point's name, in small type beside its mark.
+function pointLabel(s, x, y, side) {
+  const off = pt(8);
+  noStroke();
+  fill(PALETTE.muted);
+  textStyle(NORMAL);
+  textSize(pt(8.5));
+  if (side === "right") {
+    textAlign(LEFT, CENTER);
+    text(s, x + off, y);
+  } else if (side === "left") {
+    textAlign(RIGHT, CENTER);
+    text(s, x - off, y);
+  } else if (side === "above") {
+    textAlign(RIGHT, BOTTOM); // ends at the mark, so it can't pass the margin
+    text(s, x + pt(5), y - off);
+  } else {
+    textAlign(LEFT, TOP);
+    text(s, x - pt(3), y + off);
+  }
 }
 
 // Draw a line point to point, each short piece coloured by the elevation
@@ -222,32 +341,22 @@ function endDot(x, y) {
   circle(x, y, pt(8));
 }
 
-// Name, route and numbers above each map, wrapped to the panel's width
-// (at least 2.6 in, so a narrow trail still gets a readable label).
-function drawPanelLabel(t, route, x, bottom, widthIn) {
-  const w = Math.max(widthIn, 2.6);
+// Name, route and numbers above each map, on one line each.
+function drawPanelLabel(t, route, x, bottom) {
   const st = t.stats;
-  const lines = [
-    { s: route, size: 9.5, colour: PALETTE.muted },
-    { s: `${fmtKm(t.length_km)} km one-way · Start ${Math.round(st.start_m)} m · High ${Math.round(st.max_smoothed_m)} m`, size: 9.5 },
-  ];
-  let y = bottom;
+  const stats = `${fmtKm(t.length_km)} km one-way · Start ${Math.round(st.start_m)} m · High ${Math.round(st.max_smoothed_m)} m`;
   noStroke();
   textAlign(LEFT, BASELINE);
   textStyle(NORMAL);
-  for (let i = lines.length - 1; i >= 0; i--) {
-    const l = lines[i];
-    const wrapped = wrapToWidth(l.s, w, l.size);
-    const lead = pt(l.size) * 1.4;
-    fill(l.colour || PALETTE.ink);
-    textSize(pt(l.size));
-    wrapped.forEach((s, k) => text(s, x, y - (wrapped.length - 1 - k) * lead));
-    y -= wrapped.length * lead;
-  }
+  textSize(pt(9.5));
+  fill(PALETTE.ink);
+  text(stats, x, bottom);
+  fill(PALETTE.muted);
+  text(route, x, bottom - pt(9.5) * 1.4);
   fill(PALETTE.ink);
   textStyle(BOLD);
   textSize(pt(16));
-  text(t.name, x, y - pt(3));
+  text(t.name, x, bottom - pt(9.5) * 2.8 - pt(3));
   textStyle(NORMAL);
 }
 
@@ -267,7 +376,7 @@ function drawLegend(top) {
   textStyle(NORMAL);
 
   // Gradient bar from thin vector slices.
-  const barW = inch(5);
+  const barW = inch(3.6);
   const barY = top + pt(8);
   const barH = inch(0.18);
   const n = 200;
@@ -278,7 +387,7 @@ function drawLegend(top) {
   fill(PALETTE.ink);
   textSize(pt(8.5));
   textAlign(CENTER, TOP);
-  for (let m = 0; m <= 1200; m += 200) {
+  for (let m = 0; m <= 1200; m += 300) {
     const x = x0 + (m / 1200) * barW;
     stroke(PALETTE.ink);
     strokeWeight(0.75);
@@ -288,41 +397,46 @@ function drawLegend(top) {
   }
 
   // Start / end marks.
-  const kx = x0 + barW + inch(0.8);
-  startRing(kx, barY + barH / 2);
+  const midY = barY + barH / 2;
+  const kx = x0 + barW + inch(0.65);
+  startRing(kx, midY);
   noStroke();
   fill(PALETTE.ink);
   textSize(pt(9));
   textAlign(LEFT, CENTER);
-  text("start (trailhead)", kx + pt(10), barY + barH / 2);
-  endDot(kx + inch(1.6), barY + barH / 2);
+  text("start", kx + pt(10), midY);
+  endDot(kx + inch(0.85), midY);
   noStroke();
   fill(PALETTE.ink);
-  text("end (viewpoint)", kx + inch(1.6) + pt(10), barY + barH / 2);
-  stroke(PALETTE.ink);
+  text("end", kx + inch(0.85) + pt(10), midY);
+  stroke(PALETTE.muted);
   strokeWeight(pt(LINE_PT));
-  drawingContext.setLineDash([pt(LINE_PT) * 1.6, pt(LINE_PT) * 1.4]);
-  line(kx + inch(3.05), barY + barH / 2, kx + inch(3.5), barY + barH / 2);
+  strokeCap(ROUND);
+  drawingContext.setLineDash([pt(LINE_PT) * 2.2, pt(LINE_PT) * 1.8]);
+  line(kx + inch(1.55), midY, kx + inch(2.0), midY);
   drawingContext.setLineDash([]);
   noStroke();
-  text("optional extension", kx + inch(3.6), barY + barH / 2);
+  text("optional extension", kx + inch(2.1), midY);
 
   // Scale bar (0-1-2 km) and north arrow, right-aligned to the margin.
-  const sx = inch(POSTER_W_IN - MARGIN) - inch(2 * IN_PER_KM);
+  const right = inch(POSTER_W_IN - MARGIN);
+  const sx = right - inch(2 * IN_PER_KM);
   const sy = barY + barH;
   stroke(PALETTE.ink);
   strokeWeight(1);
-  line(sx, sy, sx + inch(2 * IN_PER_KM), sy);
+  line(sx, sy, right, sy);
   for (let k = 0; k <= 2; k++) line(sx + inch(k * IN_PER_KM), sy - pt(4), sx + inch(k * IN_PER_KM), sy);
   noStroke();
   fill(PALETTE.ink);
   textSize(pt(8.5));
   textAlign(CENTER, TOP);
-  for (let k = 0; k <= 2; k++) text(k === 2 ? "2 km" : k, sx + inch(k * IN_PER_KM), sy + pt(3));
-  textAlign(LEFT, BASELINE);
-  text(`Scale 1:${SCALE.toLocaleString("en-US")} · north up`, sx, top);
-  // North arrow: a small triangle above the scale bar's left end.
-  const ax = sx - inch(0.35);
+  for (let k = 0; k < 2; k++) text(k, sx + inch(k * IN_PER_KM), sy + pt(3));
+  textAlign(RIGHT, TOP);
+  text("2 km", right, sy + pt(3));
+  textAlign(RIGHT, BASELINE);
+  text(`Scale 1:${SCALE.toLocaleString("en-US")} · north up`, right, top);
+  // North arrow: a small triangle left of the scale bar.
+  const ax = sx - inch(0.5);
   triangle(ax, sy - pt(18), ax - pt(5), sy, ax + pt(5), sy);
   textAlign(CENTER, BOTTOM);
   textStyle(BOLD);
@@ -331,7 +445,16 @@ function drawLegend(top) {
 }
 
 // --- Footer -----------------------------------------------------------------------------------
-function drawFooter(top) {
+// Pinned to the bottom margin, so its height is worked out before drawing.
+function footerTop() {
+  const { notes, credit } = footerText();
+  const noteLines = Math.max(...notes.map((n) => wrapToWidth(n, NOTE_W, NOTE_PT).length));
+  const creditLines = wrapToWidth(credit, TEXT_W, CREDIT_PT).length;
+  const height = noteLines * pt(NOTE_PT) * 1.4 + inch(CREDIT_GAP) + creditLines * pt(CREDIT_PT) * 1.4;
+  return inch(POSTER_H_IN - BOTTOM_MARGIN) - height;
+}
+
+function footerText() {
   const all = BANDS.flat().map((p) => trails[p.id]);
   const byId = (id) => trails[id];
   // Facts worked out from the data, not typed in.
@@ -345,19 +468,10 @@ function drawFooter(top) {
       "cosine of the trail's middle latitude, which keeps distances true to well under 1% across a few km. " +
       "Panels are placed side by side for comparison, not in their real positions.",
     "Colour shows the trail's elevation, sampled every 25 m from a 90 m surface model (which includes tree " +
-      "canopy and glacier ice) and smoothed over about 100 m — the same line the Range poster draws. " +
+      "canopy and glacier ice) and smoothed over about 100 m, the same line the Range poster draws. " +
       `In El Chaltén the two trailheads are ${startGapKm.toFixed(1)} km apart; ` +
       (sameStart ? "in Torres del Paine, French Valley and Grey Glacier both start at Paine Grande." : ""),
   ];
-  const NOTE_W = 7.0;
-  noStroke();
-  fill(PALETTE.muted);
-  textStyle(NORMAL);
-  const bottom = Math.max(
-    paragraph(notes[0], inch(MARGIN), top, NOTE_W, 8.5),
-    paragraph(notes[1], inch(MARGIN + TEXT_W - NOTE_W), top, NOTE_W, 8.5),
-  );
-
   const dates = new Set();
   for (const t of all) {
     dates.add(t.sources.osm_fetched_at.slice(0, 10));
@@ -365,6 +479,18 @@ function drawFooter(top) {
       for (const d of seg.elevation_fetched_at) dates.add(d.slice(0, 10));
     }
   }
+  return { notes, credit: creditLine(["osm", "elevation"], [...dates].sort().join(", ")) };
+}
+
+function drawFooter(top) {
+  const { notes, credit } = footerText();
+  noStroke();
+  fill(PALETTE.muted);
+  textStyle(NORMAL);
+  const bottom = Math.max(
+    paragraph(notes[0], inch(MARGIN), top, NOTE_W, NOTE_PT),
+    paragraph(notes[1], inch(MARGIN + TEXT_W - NOTE_W), top, NOTE_W, NOTE_PT),
+  );
   fill(PALETTE.ink);
-  paragraph(creditLine(["osm", "elevation"], [...dates].sort().join(", ")), inch(MARGIN), bottom + inch(0.35), TEXT_W, 7.5);
+  paragraph(credit, inch(MARGIN), bottom + inch(CREDIT_GAP), TEXT_W, CREDIT_PT);
 }
