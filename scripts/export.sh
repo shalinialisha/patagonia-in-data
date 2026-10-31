@@ -33,6 +33,18 @@ SERVER=$!
 trap 'kill $SERVER' EXIT
 sleep 1
 
+# Run Chrome, but kill it if it hangs: a stuck run would otherwise block the
+# export forever. Its exit code isn't reliable, so callers check what it wrote.
+run_chrome() {
+  "$CHROME" "${FLAGS[@]}" "$@" 2>/dev/null </dev/null &
+  local pid=$!
+  ( sleep 60; kill "$pid" 2>/dev/null ) >/dev/null 2>&1 &
+  local watcher=$!
+  wait "$pid" || true
+  kill "$watcher" 2>/dev/null || true
+  wait "$watcher" 2>/dev/null || true
+}
+
 PDFS=()
 FIRST=1
 while read -r VARIANT NAME PAGE QUERY; do
@@ -45,17 +57,26 @@ while read -r VARIANT NAME PAGE QUERY; do
   PDFS+=("$FILE.pdf")
 
   # 1. SVG: dump the finished page, cut out the <svg>, embed the fonts.
-  "$CHROME" "${FLAGS[@]}" --dump-dom "$URL" 2>/dev/null > "$FILE.dom.html"
+  # Up to three tries; a dump that finished drawing has data-done on <body>.
+  for TRY in 1 2 3; do
+    run_chrome --dump-dom "$URL" > "$FILE.dom.html"
+    grep -q 'data-done="1"' "$FILE.dom.html" && break
+  done
   python3 "$ROOT/scripts/extract_svg.py" "$FILE.dom.html" "$FILE.svg" "$ROOT/sketches/shared/fonts"
   rm "$FILE.dom.html"
 
   # 2. PDF: Chrome's print uses the page's @page size.
-  "$CHROME" "${FLAGS[@]}" --no-pdf-header-footer --print-to-pdf="$FILE.pdf" "$URL" 2>/dev/null
+  rm -f "$FILE.pdf"
+  for TRY in 1 2 3; do
+    run_chrome --no-pdf-header-footer --print-to-pdf="$FILE.pdf" "$URL"
+    [ -s "$FILE.pdf" ] && break
+  done
+  [ -s "$FILE.pdf" ] || { echo "Chrome wrote no PDF for $NAME" >&2; exit 1; }
 
   # 3. PNG preview from the PDF, at 300 dpi.
   swift "$ROOT/scripts/pdf_to_png.swift" "$FILE.pdf" "$FILE.png" 300
 done < "$LIST"
 
 [ ${#PDFS[@]} -gt 0 ] || { echo "no variant '$WANT' in $LIST" >&2; exit 1; }
-# 4. Check the PDFs' fonts: every font must be embedded TrueType, no Type 3.
+# 4. Check the PDFs: one page each, every font embedded TrueType, no Type 3.
 python3 "$ROOT/scripts/check_pdf_fonts.py" "${PDFS[@]}"

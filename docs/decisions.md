@@ -6,6 +6,13 @@ Context, decision, alternatives, why. Newest first.
 
 None. Phase 1 summary checked by you on 2026-10-24; phase-1 merged into main.
 
+## 2026-10-31 — Line test print, American spelling, export fixes
+
+- **Test print:** `./scripts/export.sh line testprint` → `export/line_testprint.pdf`: US Letter, one page, Grey Glacier and French Valley panels plus the color key. It uses the poster's scale (1:65,000), line weight and paper color, and has a 1 in bar to confirm it printed at 100%. If Grey doesn't hold up on paper, the light end of the ramp moves to `#9ec5f4`. Your call after printing.
+- **American spelling** across sketches, scripts, pipeline, tests, SPEC.md and `docs/data-notes.md`, including identifiers (`elevationColor`). Kept: "Grey" where it names the glacier or places, the `licence` in Open-Meteo's URL, and this dated log as written. Checked: Range SVGs are identical; Line's SVG differs only in its two "color" sentences; the credit text had nothing to change. The JSON data is unchanged apart from the date in `summary.md`.
+- **Blank second page fixed in every PDF.** Every earlier export, including the Range PDF, had an empty page 2: p5's wrapper div and the SVG are both inline, and the small gap below them spilled over a page exactly as tall as the drawing. Both are now `display: block`. `check_pdf_fonts.py` now also fails any PDF that isn't one page.
+- **Export no longer hangs.** Headless Chrome sometimes exits non-zero or hangs when launched right after another run; one run hung with no limit. `export.sh` now kills Chrome after 60 s, tries up to three times, and checks what was written rather than the exit code.
+
 ## 2026-10-30 — Series size 16 × 20; Range final layout; Line round 2
 
 ### Series page size

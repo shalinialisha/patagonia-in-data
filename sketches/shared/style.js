@@ -1,4 +1,4 @@
-// Shared look for every poster: page size, fonts, colours, credit line.
+// Shared look for every poster: page size, fonts, colors, credit line.
 // Plain global constants so any sketch can use them after this file loads.
 
 // --- Page size ---------------------------------------------------------------
@@ -125,8 +125,8 @@ function haversineM(lat1, lon1, lat2, lon2) {
   return 2 * EARTH_RADIUS_M * Math.asin(Math.sqrt(a));
 }
 
-// --- Colours -------------------------------------------------------------------
-// Two colour schemes, picked with ?colors=tint or ?colors=ink in the URL.
+// --- Colors -------------------------------------------------------------------
+// Two color schemes, picked with ?colors=tint or ?colors=ink in the URL.
 //   tint: each region's ridges filled with its own tint
 //   ink:  one ink on paper; regions told apart by their names in type
 const PALETTE = {
@@ -135,16 +135,16 @@ const PALETTE = {
   muted: "#6E685E", // secondary text
   faint: "#D9D2C4", // grid lines
   regions: {
-    el_chalten: { fill: "#BFCBCC" }, // cool grey-blue
+    el_chalten: { fill: "#BFCBCC" }, // cool gray-blue
     torres_del_paine: { fill: "#D3C6AE" }, // sandy
   },
   inkLight: "#E4DED2", // ink version: a faint wash for optional extensions
 };
 
 // Atmospheric perspective: far-away hills look paler. Each step back raises
-// the colour's OKLab lightness and leaves its hue alone, so a tint stays blue
-// or sandy instead of drifting grey as it would if mixed with the paper.
-// 0.04 divides the distance from the region colours to the paper into three
+// the color's OKLab lightness and leaves its hue alone, so a tint stays blue
+// or sandy instead of drifting gray as it would if mixed with the paper.
+// 0.04 divides the distance from the region colors to the paper into three
 // nearly equal stages (OKLab differences 4.0, 4.0, 4.4). `steps` can be a
 // whole number of rows back, plus one more for an optional extension.
 const DEPTH_STEP = 0.04;
@@ -153,12 +153,12 @@ function depthTint(hex, steps) {
   return oklabToHex([L + steps * DEPTH_STEP, A, B]);
 }
 
-// --- Elevation colour ramp (Line poster) ------------------------------------------
+// --- Elevation color ramp (Line poster) ------------------------------------------
 // One hue (blue), pale to dark, shared by every trail: 0 m pale, 1200 m dark.
 // The stops are evenly spaced in lightness and end at the darkest blue of the
 // dataviz skill's reference ramp. The pale end sits just darker than the paper
 // (1.33:1) on purpose, so low trails read as low; lightness alone carries the
-// order, so it survives colour blindness and greyscale.
+// order, so it survives color blindness and grayscale.
 const ELEVATION_RAMP = [
   [0, "#b7d3f6"],
   [300, "#70aaf0"],
@@ -167,10 +167,10 @@ const ELEVATION_RAMP = [
   [1200, "#0d366b"],
 ];
 
-// Colour for an elevation in metres. Between stops we blend in OKLab, a
-// colour space where equal steps look equally different, so the ramp has
+// Color for an elevation in meters. Between stops we blend in OKLab, a
+// color space where equal steps look equally different, so the ramp has
 // no muddy middle (p5's lerpColor blends in plain RGB).
-function elevationColour(m) {
+function elevationColor(m) {
   const r = ELEVATION_RAMP;
   if (m <= r[0][0]) return r[0][1];
   for (let i = 1; i < r.length; i++) {

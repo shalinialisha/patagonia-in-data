@@ -12,9 +12,9 @@ def test_line_length_adds_segments():
     assert line_length_m(pts) == pytest.approx(haversine_m(-50.0, -73.0, -49.0, -73.0))
 
 
-def north_line(metres: float) -> list[tuple[float, float]]:
-    """A made-up straight line due north, `metres` long, in two pieces."""
-    deg = metres / 111_195.0
+def north_line(meters: float) -> list[tuple[float, float]]:
+    """A made-up straight line due north, `meters` long, in two pieces."""
+    deg = meters / 111_195.0
     return [(-50.0, -73.0), (-50.0 + deg / 3, -73.0), (-50.0 + deg, -73.0)]
 
 

@@ -1,9 +1,9 @@
 // Line poster: each trail seen from above, as a single line from
-// OpenStreetMap, coloured by elevation along the way.
+// OpenStreetMap, colored by elevation along the way.
 //
 // Big idea: a MAP PROJECTION turns latitude/longitude into paper.
 // For areas a few km across, a flat map is accurate enough if we treat
-// degrees as kilometres, with one correction: lines of longitude get closer
+// degrees as kilometers, with one correction: lines of longitude get closer
 // together away from the equator, so an east-west degree is shorter.
 //   km north = degrees of latitude  x 111.2
 //   km east  = degrees of longitude x 111.2 x cos(latitude)
@@ -14,8 +14,12 @@
 // north is up in every panel. chooseScale() picks the largest round scale
 // that fits the 16 x 20 in page.
 //
-// Colour = smoothed elevation from the pipeline (the same line the Range
+// Color = smoothed elevation from the pipeline (the same line the Range
 // poster draws), on one shared scale: ELEVATION_RAMP in shared/style.js.
+//
+// index.html?sheet=testprint draws a US Letter check sheet instead: the two
+// lowest trails and the color key at the poster's exact size, to print at
+// 100% and judge how the pale end of the color scale holds up on paper.
 
 // ✏️ TRY THIS: the line weight in points. Thicker reads better from across
 // a room; thinner shows the switchbacks. Try 2 or 4.
@@ -79,6 +83,16 @@ const NOTE_PT = 8.5;
 const CREDIT_PT = 7.5;
 const CREDIT_GAP = 0.35;
 
+// Test-print sheet (US Letter), in inches. Everything on it is the same
+// size as on the poster, so it must be printed at 100%.
+const SHEET = new URLSearchParams(location.search).get("sheet");
+const TEST_W = 8.5;
+const TEST_H = 11;
+const TEST_MARGIN = 0.5;
+if (SHEET === "testprint") {
+  document.head.insertAdjacentHTML("beforeend", `<style>@page { size: ${TEST_W}in ${TEST_H}in; margin: 0; }</style>`);
+}
+
 let trails = {};
 let blockShift = 0; // pixels the maps move down from FIRST_BAND_TOP
 
@@ -89,11 +103,13 @@ function preload() {
 }
 
 function setup() {
-  createCanvas(inch(POSTER_W_IN), inch(POSTER_H_IN), SVG);
+  const test = SHEET === "testprint";
+  createCanvas(inch(test ? TEST_W : POSTER_W_IN), inch(test ? TEST_H : POSTER_H_IN), SVG);
   noLoop();
-  chooseScale();
+  chooseScale(); // always the poster's scale, even on the test sheet
   loadPosterFonts().then(() => {
-    drawPoster();
+    if (test) drawTestPrint();
+    else drawPoster();
     document.body.dataset.layout = JSON.stringify(layoutReport());
     document.body.dataset.done = "1";
   });
@@ -168,7 +184,7 @@ function drawPoster() {
     MARGIN,
     "Five trails from above",
     "Each hike as one line from OpenStreetMap, north up, all at the same map scale; " +
-      "the colour shows how high the trail is along the way.",
+      "the color shows how high the trail is along the way.",
     12.5,
   );
 
@@ -193,6 +209,64 @@ function drawPoster() {
 
   drawLegend(keyTop() + pt(10));
   drawFooter(footerTop());
+}
+
+// --- Test-print sheet --------------------------------------------------------------
+// Grey Glacier and French Valley at the poster's scale and line weight, with
+// the color key and a one-inch bar to confirm it printed at 100%.
+function drawTestPrint() {
+  background(PALETTE.paper);
+  textFont(FONT);
+  const x0 = inch(TEST_MARGIN);
+  noStroke();
+  fill(PALETTE.ink);
+  textStyle(BOLD);
+  textSize(pt(14));
+  textAlign(LEFT, BASELINE);
+  text("Line poster test print: print at 100% (Actual size)", x0, inch(0.8));
+  textStyle(NORMAL);
+  fill(PALETTE.muted);
+  textSize(pt(9));
+  text(`Same scale (1:${SCALE.toLocaleString("en-US")}) and line weight (${LINE_PT} pt) as the 16 × 20 in poster. Not a poster.`, x0, inch(1.02));
+  // The bar should measure exactly one inch on the printed page.
+  const barY = inch(1.2);
+  stroke(PALETTE.ink);
+  strokeWeight(1);
+  line(x0, barY, x0 + inch(1), barY);
+  line(x0, barY - pt(3), x0, barY + pt(3));
+  line(x0 + inch(1), barY - pt(3), x0 + inch(1), barY + pt(3));
+  noStroke();
+  fill(PALETTE.ink);
+  textSize(pt(8.5));
+  textAlign(LEFT, CENTER);
+  text("this bar should measure exactly 1 in", x0 + inch(1) + pt(6), barY);
+
+  const panels = BANDS[1].filter((p) => p.id === "glaciar_grey" || p.id === "valle_frances");
+  const mapY = inch(2.25);
+  let x = x0;
+  let bottom = mapY;
+  for (const p of panels) {
+    const t = trails[p.id];
+    const proj = projection(t);
+    drawPanelLabel(t, p.route, x, mapY - inch(LABEL_GAP));
+    drawTrail(t, p, proj, x, mapY);
+    bottom = Math.max(bottom, mapY + inch(proj.heightIn));
+    x += inch(panelWidthIn(p) + PANEL_GAP);
+  }
+
+  const keyY = bottom + inch(0.45);
+  drawColorKey(x0, keyY);
+  drawScaleKey(inch(TEST_W - TEST_MARGIN), keyY);
+  fill(PALETTE.ink);
+  noStroke();
+  textStyle(NORMAL);
+  paragraph(
+    creditLine(["osm", "elevation"], fetchDates(panels.map((p) => trails[p.id]))),
+    x0,
+    inch(TEST_H) - inch(TEST_MARGIN) - inch(0.5),
+    TEST_W - 2 * TEST_MARGIN,
+    CREDIT_PT,
+  );
 }
 
 // --- Projection -------------------------------------------------------------------
@@ -223,12 +297,12 @@ function drawTrail(t, panel, proj, left, top) {
   const py = (p) => top + inch(proj.y(p));
   // The optional extension first (dashed), so the main line sits on top.
   for (const ext of t.extensions || []) {
-    colouredLine(ext.line, ext.samples, px, py, true);
+    coloredLine(ext.line, ext.samples, px, py, true);
     const end = ext.line[ext.line.length - 1];
     endDot(px(end), py(end));
     pointLabel("Mirador Maestri (optional)", px(end), py(end), "right");
   }
-  colouredLine(t.line, t.samples, px, py);
+  coloredLine(t.line, t.samples, px, py);
   const first = t.line[0];
   const last = t.line[t.line.length - 1];
   startRing(px(first), py(first));
@@ -259,7 +333,7 @@ function pointLabel(s, x, y, side) {
   }
 }
 
-// Draw a line point to point, each short piece coloured by the elevation
+// Draw a line point to point, each short piece colored by the elevation
 // at its middle. The OSM line has more points than the 25 m elevation
 // samples, so we find each point's distance along the trail and read the
 // smoothed height there from the samples.
@@ -267,7 +341,7 @@ function pointLabel(s, x, y, side) {
 // Dashed lines need care: a dash pattern restarts on every piece we draw,
 // and most pieces are shorter than one dash, so it would look solid.
 // Instead we walk along the whole line and cut it into dashes ourselves.
-function colouredLine(pts, samples, px, py, dashed = false) {
+function coloredLine(pts, samples, px, py, dashed = false) {
   let d = 0;
   const dist = [0];
   for (let i = 1; i < pts.length; i++) {
@@ -279,12 +353,12 @@ function colouredLine(pts, samples, px, py, dashed = false) {
   noFill();
   if (!dashed) {
     for (let i = 1; i < pts.length; i++) {
-      stroke(elevationColour(smoothedAt(samples, (dist[i - 1] + dist[i]) / 2)));
+      stroke(elevationColor(smoothedAt(samples, (dist[i - 1] + dist[i]) / 2)));
       line(px(pts[i - 1]), py(pts[i - 1]), px(pts[i]), py(pts[i]));
     }
     return;
   }
-  // Dash and gap lengths in metres on the ground, from their size on paper.
+  // Dash and gap lengths in meters on the ground, from their size on paper.
   const mPerPx = 1000 / inch(IN_PER_KM);
   const dash = pt(LINE_PT) * 2.2 * mPerPx;
   const gap = pt(LINE_PT) * 1.8 * mPerPx;
@@ -297,7 +371,7 @@ function colouredLine(pts, samples, px, py, dashed = false) {
   };
   for (let start = 0; start < d; start += dash + gap) {
     const end = Math.min(start + dash, d);
-    stroke(elevationColour(smoothedAt(samples, (start + end) / 2)));
+    stroke(elevationColor(smoothedAt(samples, (start + end) / 2)));
     beginShape();
     // The dash follows the trail: its two ends plus any vertices between.
     vertex(px(at(start)), py(at(start)));
@@ -364,37 +438,13 @@ function fmtKm(km) {
   return km.toFixed(1);
 }
 
-// --- Key: elevation colours, start/end marks, scale bar, north -------------------------
+// --- Key: elevation colors, start/end marks, scale bar, north -------------------------
 function drawLegend(top) {
   const x0 = inch(MARGIN);
-  noStroke();
-  fill(PALETTE.ink);
-  textStyle(BOLD);
-  textSize(pt(10));
-  textAlign(LEFT, BASELINE);
-  text("Elevation along the trail", x0, top);
-  textStyle(NORMAL);
-
-  // Gradient bar from thin vector slices.
-  const barW = inch(3.6);
+  const barW = inch(KEY_BAR_W);
   const barY = top + pt(8);
-  const barH = inch(0.18);
-  const n = 200;
-  for (let i = 0; i < n; i++) {
-    fill(elevationColour((i / (n - 1)) * 1200));
-    rect(x0 + (i * barW) / n, barY, barW / n + 0.6, barH);
-  }
-  fill(PALETTE.ink);
-  textSize(pt(8.5));
-  textAlign(CENTER, TOP);
-  for (let m = 0; m <= 1200; m += 300) {
-    const x = x0 + (m / 1200) * barW;
-    stroke(PALETTE.ink);
-    strokeWeight(0.75);
-    line(x, barY + barH, x, barY + barH + pt(3));
-    noStroke();
-    text(m === 1200 ? "1200 m" : m, x, barY + barH + pt(4));
-  }
+  const barH = inch(KEY_BAR_H);
+  drawColorKey(x0, top);
 
   // Start / end marks.
   const midY = barY + barH / 2;
@@ -418,10 +468,47 @@ function drawLegend(top) {
   noStroke();
   text("optional extension", kx + inch(2.1), midY);
 
-  // Scale bar (0-1-2 km) and north arrow, right-aligned to the margin.
-  const right = inch(POSTER_W_IN - MARGIN);
+  drawScaleKey(inch(POSTER_W_IN - MARGIN), top);
+}
+
+const KEY_BAR_W = 3.6;
+const KEY_BAR_H = 0.18;
+
+function drawColorKey(x0, top) {
+  noStroke();
+  fill(PALETTE.ink);
+  textStyle(BOLD);
+  textSize(pt(10));
+  textAlign(LEFT, BASELINE);
+  text("Elevation along the trail", x0, top);
+  textStyle(NORMAL);
+
+  // Gradient bar from thin vector slices.
+  const barW = inch(KEY_BAR_W);
+  const barY = top + pt(8);
+  const barH = inch(KEY_BAR_H);
+  const n = 200;
+  for (let i = 0; i < n; i++) {
+    fill(elevationColor((i / (n - 1)) * 1200));
+    rect(x0 + (i * barW) / n, barY, barW / n + 0.6, barH);
+  }
+  fill(PALETTE.ink);
+  textSize(pt(8.5));
+  textAlign(CENTER, TOP);
+  for (let m = 0; m <= 1200; m += 300) {
+    const x = x0 + (m / 1200) * barW;
+    stroke(PALETTE.ink);
+    strokeWeight(0.75);
+    line(x, barY + barH, x, barY + barH + pt(3));
+    noStroke();
+    text(m === 1200 ? "1200 m" : m, x, barY + barH + pt(4));
+  }
+}
+
+// Scale bar (0-1-2 km) and north arrow, right-aligned to `right`.
+function drawScaleKey(right, top) {
+  const sy = top + pt(8) + inch(KEY_BAR_H);
   const sx = right - inch(2 * IN_PER_KM);
-  const sy = barY + barH;
   stroke(PALETTE.ink);
   strokeWeight(1);
   line(sx, sy, right, sy);
@@ -467,19 +554,24 @@ function footerText() {
       "as mapped (no smoothing of the route). Each panel is a flat map: east-west distances are scaled by the " +
       "cosine of the trail's middle latitude, which keeps distances true to well under 1% across a few km. " +
       "Panels are placed side by side for comparison, not in their real positions.",
-    "Colour shows the trail's elevation, sampled every 25 m from a 90 m surface model (which includes tree " +
+    "Color shows the trail's elevation, sampled every 25 m from a 90 m surface model (which includes tree " +
       "canopy and glacier ice) and smoothed over about 100 m, the same line the Range poster draws. " +
       `In El Chaltén the two trailheads are ${startGapKm.toFixed(1)} km apart; ` +
       (sameStart ? "in Torres del Paine, French Valley and Grey Glacier both start at Paine Grande." : ""),
   ];
+  return { notes, credit: creditLine(["osm", "elevation"], fetchDates(all)) };
+}
+
+// Fetch dates come from the data files, never typed in by hand.
+function fetchDates(list) {
   const dates = new Set();
-  for (const t of all) {
+  for (const t of list) {
     dates.add(t.sources.osm_fetched_at.slice(0, 10));
     for (const seg of [t, ...(t.extensions || [])]) {
       for (const d of seg.elevation_fetched_at) dates.add(d.slice(0, 10));
     }
   }
-  return { notes, credit: creditLine(["osm", "elevation"], [...dates].sort().join(", ")) };
+  return [...dates].sort().join(", ");
 }
 
 function drawFooter(top) {

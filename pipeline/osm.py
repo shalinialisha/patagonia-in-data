@@ -105,13 +105,13 @@ def candidate_ways(elements: list[dict[str, Any]], osm: dict[str, Any]) -> dict[
 
 
 def ways_near(
-    elements: list[dict[str, Any]], centre: LatLon, radius_m: float
+    elements: list[dict[str, Any]], center: LatLon, radius_m: float
 ) -> dict[int, list[LatLon]]:
-    """Footpath ways with at least one point within `radius_m` of `centre`."""
+    """Footpath ways with at least one point within `radius_m` of `center`."""
     return {
         wid: pts
         for wid, pts in footpath_ways(elements).items()
-        if any(haversine_m(*centre, *p) <= radius_m for p in pts)
+        if any(haversine_m(*center, *p) <= radius_m for p in pts)
     }
 
 
@@ -124,7 +124,7 @@ def _key(p: LatLon) -> LatLon:
 
 
 def build_graph(ways: dict[int, list[LatLon]]) -> Graph:
-    """Join ways into a network: points are stops, segments are edges in metres."""
+    """Join ways into a network: points are stops, segments are edges in meters."""
     graph: Graph = {}
     for pts in ways.values():
         for a, b in zip(pts, pts[1:]):

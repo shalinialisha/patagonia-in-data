@@ -9,7 +9,10 @@
       @page { size: 16in 20in; margin: 0; }
       html, body { margin: 0; padding: 0; background: #F3EEE3; }
       /* On screen, shrink the poster to fit the window; print stays 100%. */
-      @media screen { svg { max-width: 100vw; height: auto; display: block; } }
+      /* p5's wrapper and the SVG are both inline by default; the small gap that
+         leaves below them would spill a blank second page when printed. */
+      .p5Canvas, svg { display: block !important; }
+      @media screen { svg { max-width: 100vw; height: auto; } }
     </style>
     <!-- p5.js-svg 1.5.x works with p5.js 1.6.x, so both are pinned. -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.6.0/p5.min.js"></script>

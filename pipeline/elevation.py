@@ -18,7 +18,7 @@ PAUSE_BETWEEN_BATCHES_S = 10.0
 def fetch_elevations(
     name: str, points: list[tuple[float, float]]
 ) -> tuple[list[float], list[str]]:
-    """Elevation in metres for each (lat, lon) point, cached under `name`.
+    """Elevation in meters for each (lat, lon) point, cached under `name`.
 
     Also returns when each batch was fetched, for the posters' credit line.
     """

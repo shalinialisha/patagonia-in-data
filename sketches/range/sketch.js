@@ -1,29 +1,29 @@
 // Range poster: every hike's elevation profile stacked like a mountain range.
 //
 // Big idea: two SCALES turn real-world units into paper.
-//   - Across: kilometres along the trail -> pixels (same for every row, so
+//   - Across: kilometers along the trail -> pixels (same for every row, so
 //     a longer hike really is a longer line).
-//   - Up: metres of elevation -> pixels (also the same for every row).
+//   - Up: meters of elevation -> pixels (also the same for every row).
 // Each row has its own baseline at sea level (0 m); a profile is drawn
 // upward from it. p5's y axis points DOWN, so "higher" means a smaller y:
 // y = baseline - height_in_pixels.
 //
 // Rows are drawn BACK TO FRONT, like a painter: the top row first, then
-// each row below it on top. Every ridge is filled with a solid colour, so
+// each row below it on top. Every ridge is filled with a solid color, so
 // a nearer (lower) ridge that rises into the row above hides what's behind.
 // Within a region, rows further back are paler, as distant hills are; that
-// keeps same-coloured ridges apart. The paleness shows depth, not data.
+// keeps same-colored ridges apart. The paleness shows depth, not data.
 //
 // Data: data/processed/trails/<id>.json from the Python pipeline. Each
-// sample is [lat, lon, metres from start, raw elevation m, smoothed m].
+// sample is [lat, lon, meters from start, raw elevation m, smoothed m].
 // We draw the smoothed column, and every number printed on the poster
 // describes that drawn line (start and end are the same in both columns).
 //
-// Colours: open index.html?colors=tint or index.html?colors=ink.
+// Colors: open index.html?colors=tint or index.html?colors=ink.
 // Page size: add &size=WIDTHxHEIGHT in inches, e.g. ?colors=tint&size=16x20.
 
 // ✏️ TRY THIS: how much taller than "true scale" the heights are drawn.
-// 1 = a metre up is as long as a metre across (the hikes look almost flat).
+// 1 = a meter up is as long as a meter across (the hikes look almost flat).
 // Bigger numbers make taller ridges; the rows space themselves so no
 // ridgeline is ever hidden (see rowBaselines).
 // The poster's scale note and scale bar update themselves.
@@ -346,7 +346,7 @@ function drawProfile(t, base, rowsBack) {
 
   // 1. Solid fills first: the main ridge, then any optional extension
   //    (Laguna Torre -> Mirador Maestri), which starts where the main
-  //    trail ends and is filled with a lighter tint of the same colour.
+  //    trail ends and is filled with a lighter tint of the same color.
   ridge(t.samples, base, mainFill, null, 0);
   for (const ext of t.extensions || []) ridge(ext.samples, base, extFill, null, t.length_km);
 
@@ -376,21 +376,21 @@ function drawProfile(t, base, rowsBack) {
 
 // Draw a profile as a closed filled shape and/or an open line.
 // offsetKm shifts it right (for an extension that starts mid-axis).
-function ridge(samples, base, fillColour, strokeColour, offsetKm) {
+function ridge(samples, base, fillColor, strokeColor, offsetKm) {
   const x = (s) => xKm(offsetKm + s[2] / 1000);
   const y = (s) => base - up(s[4]); // s[4] = smoothed elevation
-  if (fillColour) {
+  if (fillColor) {
     noStroke();
-    fill(fillColour);
+    fill(fillColor);
     beginShape();
     vertex(x(samples[0]), base);
     for (const s of samples) vertex(x(s), y(s));
     vertex(x(samples[samples.length - 1]), base);
     endShape(CLOSE);
   }
-  if (strokeColour) {
+  if (strokeColor) {
     noFill();
-    stroke(strokeColour);
+    stroke(strokeColor);
     strokeWeight(1.6);
     strokeJoin(ROUND);
     beginShape();
@@ -399,7 +399,7 @@ function ridge(samples, base, fillColour, strokeColour, offsetKm) {
   }
 }
 
-// A dot at the top of the drawn (smoothed) line, labelled with that height,
+// A dot at the top of the drawn (smoothed) line, labeled with that height,
 // so the number and the line always agree.
 function markHighPoint(seg, base, offsetKm) {
   const s = seg.samples[seg.stats.max_smoothed_index];
@@ -419,7 +419,7 @@ const NAME_PT = 20;
 function labelLines(t, route) {
   const st = t.stats;
   const lines = [
-    { s: route, size: 10, colour: PALETTE.muted },
+    { s: route, size: 10, color: PALETTE.muted },
     { s: `${fmtKm(t.length_km)} km one-way · ${fmtKm(t.round_trip_km)} km round trip`, size: 10 },
     {
       s: `Start ${Math.round(st.start_m)} m · High ${Math.round(st.max_smoothed_m)} m · Net ${signed(st.net_m)} m`,
@@ -431,7 +431,7 @@ function labelLines(t, route) {
     lines.push({
       s: `Dashed: on to ${ext.name.replace(" (optional)", "")}, ${fmtKm(total)} km one-way, high ${Math.round(ext.stats.max_smoothed_m)} m`,
       size: 9,
-      colour: PALETTE.muted,
+      color: PALETTE.muted,
     });
   }
   return lines;
@@ -454,7 +454,7 @@ function drawRowLabel(t, route, base) {
   textStyle(NORMAL);
   for (let i = lines.length - 1; i >= 0; i--) {
     const l = lines[i];
-    fill(l.colour || PALETTE.ink);
+    fill(l.color || PALETTE.ink);
     textSize(pt(l.size));
     const wrapped = wrapToWidth(l.s, LABEL_W, l.size);
     const lead = pt(l.size) * 1.4;

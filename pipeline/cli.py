@@ -49,7 +49,7 @@ def _profiled_segment(
         "start_snap_m": round(found["start_snap_m"], 1),
         "end_snap_m": round(found["end_snap_m"], 1),
         "line": [[round(lat, 7), round(lon, 7)] for lat, lon in line],
-        # [lat, lon, metres from start, elevation m, smoothed elevation m]
+        # [lat, lon, meters from start, elevation m, smoothed elevation m]
         "samples": [
             [round(lat, 6), round(lon, 6), round(d, 1), h, round(sm, 1)]
             for (lat, lon, d), h, sm in zip(samples, heights, smoothed)

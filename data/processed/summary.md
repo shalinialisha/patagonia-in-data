@@ -1,6 +1,6 @@
 # Pipeline summary
 
-Generated 2026-10-24 by `python -m pipeline.cli compute`. Distances are one-way along OSM lines.
+Generated 2026-10-30 by `python -m pipeline.cli compute`. Distances are one-way along OSM lines.
 Gain: raw = every 25 m step; smoothed = 5-point (~100 m) moving average first; threshold = ignore wiggles under 5 m.
 
 **Gain is for checking only, not for posters.** With a 90 m surface model (tree tops, ice) sampled every 25 m,

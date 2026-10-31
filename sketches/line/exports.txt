@@ -1,3 +1,4 @@
-# variant  output-name   page          query   (first line = default)
-poster     line          index.html
-palette    line_palette  palette.html
+# variant  output-name     page          query          (first line = default)
+poster     line            index.html
+palette    line_palette    palette.html
+testprint  line_testprint  index.html    sheet=testprint

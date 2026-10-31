@@ -1,4 +1,4 @@
-"""Check that a PDF's fonts are all embedded and none is Type 3.
+"""Check that a PDF is one page, its fonts all embedded and none Type 3.
 
 python scripts/check_pdf_fonts.py file.pdf [more.pdf ...]
 
@@ -16,6 +16,9 @@ from pathlib import Path
 
 def check(pdf: bytes) -> list[str]:
     problems = []
+    pages = len(re.findall(rb"/Type\s*/Page\b(?!s)", pdf))
+    if pages != 1:
+        problems.append(f"{pages} pages, expected 1")
     if re.search(rb"/Subtype\s*/Type3", pdf):
         problems.append("has Type 3 fonts")
     descriptors = re.findall(rb"<</Type /FontDescriptor(.*?)>>\s*endobj", pdf, re.S)

@@ -2,9 +2,9 @@
 //
 // Shows the shared elevation ramp (ELEVATION_RAMP in shared/style.js):
 //   - the continuous ramp, 0-1200 m, with its five stops
-//   - the same ramp as people with the three common colour-vision
-//     deficiencies would see it, and in greyscale (a black-and-white copy)
-//   - two real trails seen from above, coloured by elevation, at the line
+//   - the same ramp as people with the three common color-vision
+//     deficiencies would see it, and in grayscale (a black-and-white copy)
+//   - two real trails seen from above, colored by elevation, at the line
 //     weight the poster will use: the highest and the lowest of the set.
 
 const W_IN = 11;
@@ -37,16 +37,16 @@ function drawSheet() {
   textStyle(BOLD);
   textSize(pt(20));
   textAlign(LEFT, BASELINE);
-  text("Line poster: elevation colour (check sheet)", inch(M), inch(0.85));
+  text("Line poster: elevation color (check sheet)", inch(M), inch(0.85));
   textStyle(NORMAL);
   fill(PALETTE.muted);
   paragraph(
-    "One hue, pale to dark, shared by every trail. Only lightness changes, so the order survives colour " +
-      `blindness and greyscale printing. The pale end sits just darker than the paper (${contrastRatio(ELEVATION_RAMP[0][1], PALETTE.paper).toFixed(2)}:1).`,
+    "One hue, pale to dark, shared by every trail. Only lightness changes, so the order survives color " +
+      `blindness and grayscale printing. The pale end sits just darker than the paper (${contrastRatio(ELEVATION_RAMP[0][1], PALETTE.paper).toFixed(2)}:1).`,
     inch(M), inch(0.95), W_IN - 2 * M, 10,
   );
 
-  // Ramp bars: normal vision, three simulations, greyscale.
+  // Ramp bars: normal vision, three simulations, grayscale.
   const x0 = inch(M + 1.6);
   const barW = inch(5.2);
   const barH = inch(0.32);
@@ -55,7 +55,7 @@ function drawSheet() {
     ["Protanopia (no red cones)", (h) => simulate(h, PROTAN)],
     ["Deuteranopia (no green cones)", (h) => simulate(h, DEUTAN)],
     ["Tritanopia (no blue cones)", (h) => simulate(h, TRITAN)],
-    ["Greyscale", (h) => greyscale(h)],
+    ["Grayscale", (h) => grayscale(h)],
   ];
   let y = inch(1.75);
   for (const [label, view] of views) {
@@ -67,12 +67,12 @@ function drawSheet() {
     const n = 240;
     for (let i = 0; i < n; i++) {
       const m = (i / (n - 1)) * 1200;
-      fill(view(elevationColour(m)));
+      fill(view(elevationColor(m)));
       rect(x0 + (i * barW) / n, y, barW / n + 0.6, barH);
     }
     y += barH + inch(0.12);
   }
-  // Metre ticks under the bars.
+  // Meter ticks under the bars.
   fill(PALETTE.ink);
   textAlign(CENTER, TOP);
   textSize(pt(8.5));
@@ -152,7 +152,7 @@ function drawTrailFromAbove(t, left, top, kmIn, label) {
   strokeWeight(pt(LINE_PT));
   strokeCap(ROUND);
   for (let i = 1; i < pts.length; i++) {
-    stroke(elevationColour((pts[i - 1][4] + pts[i][4]) / 2));
+    stroke(elevationColor((pts[i - 1][4] + pts[i][4]) / 2));
     line(px(i - 1), py(i - 1), px(i), py(i));
   }
   noStroke();
@@ -162,7 +162,7 @@ function drawTrailFromAbove(t, left, top, kmIn, label) {
   text(label, left, top - pt(6));
 }
 
-// --- Colour-vision simulation (Machado, Oliveira & Fernandes 2009, full
+// --- Color-vision simulation (Machado, Oliveira & Fernandes 2009, full
 // severity), applied in linear RGB. -------------------------------------------------
 const PROTAN = [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]];
 const DEUTAN = [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.01182, 0.04294, 0.968881]];
@@ -173,14 +173,14 @@ function simulate(hex, M3) {
   return linearToHex(M3.map((row) => row[0] * c[0] + row[1] * c[1] + row[2] * c[2]));
 }
 
-// Greyscale by luminance, as a black-and-white printer would.
-function greyscale(hex) {
+// Grayscale by luminance, as a black-and-white printer would.
+function grayscale(hex) {
   const [r, g, b] = hexToLinear(hex);
   const y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
   return linearToHex([y, y, y]);
 }
 
-// WCAG 2 contrast ratio between two colours.
+// WCAG 2 contrast ratio between two colors.
 function contrastRatio(a, b) {
   const lum = (h) => {
     const [r, g, bl] = hexToLinear(h);

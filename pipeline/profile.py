@@ -21,7 +21,7 @@ from __future__ import annotations
 
 
 def raw_gain_loss(heights: list[float]) -> tuple[float, float]:
-    """Total metres climbed and descended, counting every step."""
+    """Total meters climbed and descended, counting every step."""
     gain = sum(max(0.0, b - a) for a, b in zip(heights, heights[1:]))
     loss = sum(max(0.0, a - b) for a, b in zip(heights, heights[1:]))
     return gain, loss
@@ -44,7 +44,7 @@ def moving_average(values: list[float], window: int) -> list[float]:
 
 
 def threshold_gain_loss(heights: list[float], threshold_m: float) -> tuple[float, float]:
-    """Metres climbed and descended, ignoring wiggles smaller than threshold_m.
+    """Meters climbed and descended, ignoring wiggles smaller than threshold_m.
 
     We keep an "anchor" height. When the trail has risen at least
     threshold_m above it, that rise counts as gain and the anchor moves up;
@@ -80,7 +80,7 @@ def profile_stats(
         "min_m": min(heights),
         "max_m": heights[high],
         "max_index": high,  # which sample is the high point (first if tied)
-        # The high point of the smoothed line posters draw; a few metres
+        # The high point of the smoothed line posters draw; a few meters
         # lower than max_m, because averaging shaves off single peaks.
         "max_smoothed_m": round(smoothed[high_sm], 1),
         "max_smoothed_index": high_sm,
