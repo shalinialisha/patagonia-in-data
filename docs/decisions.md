@@ -4,8 +4,30 @@ Context, decision, alternatives, why. Newest first.
 
 ## Open questions
 
-- **Line test print (Grey Glacier).** `export/line_testprint.pdf` not printed yet as of 2026-11-13. The light end of the ramp stays `#b7d3f6` until you say whether Grey holds up; the fallback is `#9ec5f4`. The Perito Moreno shore and ice-front blue is the ramp's 300 m stop, so it follows any change to the ramp.
-- **Perito Moreno first draft** is waiting for your review (entry below).
+- **Line test print (Grey Glacier).** `export/line_testprint.pdf` not printed yet as of 2026-11-13. The light end of the ramp stays `#b7d3f6` until you say whether Grey holds up; the fallback is `#9ec5f4`. The Perito Moreno shore and ice-front blue is the ramp's 300 m stop, so it follows any change to the ramp. Daylight's four blues were copied from the ramp as fixed values; if the ramp changes, they need recomputing.
+- **Daylight first draft** is waiting for your review (entry below).
+
+## 2026-11-13 — Daylight poster, first draft
+
+### Agreed before starting
+
+- From the Phase 3 plan (2026-10-24): three dials on one poster, one ring per day, 24-hour clock with 12:00 at the top, local clock time (UTC−3), sunrise and sunset marked, all-night twilight drawn as its own case, and a short note on why solar noon falls near 13:55. 16 × 20 in like the series. You replied "ok" to the Perito Moreno first draft without changes, so I moved on to this one.
+
+### Pipeline: each day on a 24-hour clock
+
+- `daylight.json` gains `clock` for every day: the pieces of one calendar day, midnight to midnight, in minutes after midnight, each with the sun's state (`night`, `astronomical`, `nautical`, `civil`, `day`). `daylight.clock_day()` builds them from the day's own events plus the day before's dusks that fall after midnight (so it also computes 31 December for 1 January's first hours). Every event moves the state exactly one step, or the pipeline stops with an error. The sketch only turns minutes into angles; no astronomy in JavaScript.
+- **Why calendar days, not nights:** each ring reads midnight to midnight, the way a clock does. A night is split across two rings: its first hours end one ring, the rest begin the next. So the rings with no fully dark minute run one day past the nights flagged `astronomical_twilight_all_night`: El Chaltén 1–4 January (nights after 1–3), El Calafate 1–12 (1–11), Torres del Paine 1–15 (1–14). The poster states the ring days, which is what it draws.
+- Tests: the pieces cover the day without gaps; a previous evening's dusk after midnight opens the next day (Torres del Paine, 2 January, nautical twilight until 00:02); a day between two never-dark nights has no night. 39 pass.
+
+### Layout and drawing
+
+- **Dials** north to south: El Chaltén and El Calafate side by side, Torres del Paine centered below, with the key to its left and the solar-noon note to its right. Each dial is 5.56 in square; outer ring radius 2.33 in; the middle 30% is empty (`HOLE`, the marked tweak). 31 rings of 3.8 pt with a 0.5 pt paper gap, so every day shows as its own ring. Pieces overlap by 0.002 radians (under half a minute) so no hairline seams show in the PDF.
+- **Clock:** angle = minutes after midnight on a 24-hour circle, noon up, clockwise; hour ticks every hour, labels every 3 hours, pushed out at the sides so they clear their ticks.
+- **Colors:** daylight a pale gold `#f8e1aa`; the twilights and night are the series' blue ramp at even steps of OKLab lightness: civil `#b7d3f6` (L 0.86), nautical `#5c9cea` (0.68), astronomical `#2165b9` (0.51), night `#0d366b` (0.34). Lightness alone orders the blues, so they survive grayscale and color blindness. Daylight and civil twilight are close in lightness (0.92 vs 0.86) but differ in hue, and the sunrise and sunset lines mark that boundary anyway. The dataviz skill's palette validator is no longer on this machine, so these numbers come from my own OKLab calculation.
+- **Lines:** sunrise and sunset as 1.25 pt ink lines through each ring's times; solar noon as a dashed 0.75 pt line.
+- **Text from the data:** each dial's heading (the series' region heading), its place and coordinates, sunrise, sunset and daylight on 1 and 31 January, and the days with no fully dark minute. The noon note computes the mean solar noon from the places' average longitude (72.9° W: 4 h 52 min behind Greenwich, about 13:52 on a UTC−3 clock) and quotes astral's January range, 13:54 to 14:05. It doesn't quote equation-of-time minutes, because the stored times are cut to the minute.
+- **Credit:** new `places` and `sun` entries: "Places: © OpenStreetMap contributors (ODbL) …" (the coordinates are OSM trail points) and "Sun times: computed from each place's coordinates with astral 3.2 (Apache-2.0), no outside data", with the OSM fetch date.
+- **Checks:** PDF is one page with Plex embedded as TrueType; I looked at the full-resolution rings for seams.
 
 ## 2026-11-13 — Perito Moreno companion, first draft
 

@@ -116,3 +116,62 @@ def day(lat: float, lon: float, date: dt.date, timezone: str) -> dict[str, Any]:
 
 def date_range(start: dt.date, end: dt.date) -> list[dt.date]:
     return [start + dt.timedelta(days=i) for i in range((end - start).days + 1)]
+
+
+# --- one calendar day on a 24-hour clock ---------------------------------------
+
+# Where the sun can be, darkest to lightest.
+STATES = ("night", "astronomical", "nautical", "civil", "day")
+# The state each event leads into.
+AFTER = {
+    "astronomical_dawn": "astronomical",
+    "nautical_dawn": "nautical",
+    "civil_dawn": "civil",
+    "sunrise": "day",
+    "sunset": "civil",
+    "civil_dusk": "nautical",
+    "nautical_dusk": "astronomical",
+    "astronomical_dusk": "night",
+}
+EVENING = ("sunset", "civil_dusk", "nautical_dusk", "astronomical_dusk")
+
+
+def clock_day(day_before: dict[str, Any], today: dict[str, Any]) -> list[dict[str, Any]]:
+    """The sun's state through one calendar day, midnight to midnight, local clock time.
+
+    `day_before` and `today` are `day()` results for consecutive dates.
+    Returns pieces {"from_min", "to_min", "state"} in minutes after midnight
+    that cover the whole day. Just after midnight the sky is still in the
+    previous evening's twilight or night, so the day before's dusks that fall
+    after midnight count too; today's dusks after midnight belong to tomorrow.
+    """
+    offset = today["solar_noon"][-6:]  # "-03:00": both regions keep UTC-3 all year
+    start = dt.datetime.fromisoformat(f"{today['date']}T00:00{offset}")
+    end = start + dt.timedelta(days=1)
+    at = dt.datetime.fromisoformat
+
+    # The state at midnight: whatever the day before's last evening event led into.
+    before = [(at(day_before[k]), k) for k in EVENING if day_before[k] and at(day_before[k]) < start]
+    if not before:
+        raise ValueError(f"the sun didn't set before midnight on {day_before['date']}")
+    state = AFTER[max(before)[1]]
+
+    events = [(at(day_before[k]), k) for k in EVENING if day_before[k] and at(day_before[k]) >= start]
+    events += [(at(today[k]), k) for k in AFTER if today[k] and start <= at(today[k]) < end]
+    pieces: list[dict[str, Any]] = []
+    t0 = start
+    for t, k in sorted(events):
+        new = AFTER[k]
+        # Every event moves the sky one step lighter or darker, never two.
+        if abs(STATES.index(new) - STATES.index(state)) != 1:
+            raise ValueError(f"{k} at {t.isoformat()} jumps from {state} to {new}")
+        if t > t0:
+            pieces.append(_piece(start, t0, t, state))
+        state, t0 = new, t
+    pieces.append(_piece(start, t0, end, state))
+    return pieces
+
+
+def _piece(start: dt.datetime, a: dt.datetime, b: dt.datetime, state: str) -> dict[str, Any]:
+    minutes = lambda t: round((t - start).total_seconds() / 60, 1)  # noqa: E731
+    return {"from_min": minutes(a), "to_min": minutes(b), "state": state}

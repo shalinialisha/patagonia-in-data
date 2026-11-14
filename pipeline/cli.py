@@ -192,12 +192,18 @@ def build_daylight(config: dict[str, Any]) -> dict[str, Any]:
     for rid, region in config["regions"].items():
         trail = next(t for t in config["trails"] if t["region"] == rid)
         lat, lon = trail["osm"]["start"] if "start" in trail["osm"] else trail["osm"]["within_m_of"]
+        tz = region["timezone"]
+        days = [daylight.day(lat, lon, d, tz) for d in daylight.date_range(s["start"], s["end"])]
+        # Each day on a 24-hour clock; the first one needs the evening before.
+        before = daylight.day(lat, lon, s["start"] - dt.timedelta(days=1), tz)
+        for prev, today in zip([before, *days], days):
+            today["clock"] = daylight.clock_day(prev, today)
         out["regions"][rid] = {
             "name": region["name"],
             "point": [lat, lon],
             "point_from": f"{trail['id']} start",
-            "timezone": region["timezone"],
-            "days": [daylight.day(lat, lon, d, region["timezone"]) for d in daylight.date_range(s["start"], s["end"])],
+            "timezone": tz,
+            "days": days,
         }
     return out
 

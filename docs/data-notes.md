@@ -11,6 +11,8 @@ Only include the parts a poster actually uses. Open-Meteo asks for a link to htt
 
 The Perito Moreno companion uses OpenStreetMap only, credited as: "Walkways, viewpoints, lake and glacier outlines: © OpenStreetMap contributors (ODbL), openstreetmap.org/copyright."
 
+The Daylight poster uses no outside data beyond the OSM coordinates of its three places, credited as: "Places: © OpenStreetMap contributors (ODbL), openstreetmap.org/copyright. Sun times: computed from each place's coordinates with astral 3.2 (Apache-2.0), no outside data."
+
 ## OpenStreetMap (Overpass API)
 
 - Endpoint: `https://overpass-api.de/api/interpreter` (POST, Overpass QL).
@@ -88,3 +90,4 @@ Source: https://www.conaf.cl/parques/parque-nacional-torres-del-paine/ (fetched 
 - Each day's dusk is the first one after that day's solar noon, even after midnight; dawn is the last before solar noon. Times are found by bisection on the sun's height between solar noon and solar midnight, because astral files events by calendar date and loses dusks that fall right at midnight.
 - Placeholder dates: every day of January 2027, flagged `placeholder_dates: true` in `daylight.json`.
 - Nights where astronomical twilight lasts all night (January 2027): El Chaltén after Jan 1–3; Torres del Paine after Jan 1–14; El Calafate after Jan 1–11.
+- **Each day on a 24-hour clock** (`clock` in `daylight.json`, for the Daylight poster): the pieces of one calendar day, midnight to midnight, with the sun's state in each. The first hours after midnight belong to the previous evening's twilight or night, so 31 December 2026 is computed too, for 1 January's first hours.
