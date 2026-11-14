@@ -5,12 +5,40 @@ Context, decision, alternatives, why. Newest first.
 ## Open questions
 
 - **Line test print (Grey Glacier).** `export/line_testprint.pdf` not printed yet as of 2026-11-13. The light end of the ramp stays `#b7d3f6` until you say whether Grey holds up; the fallback is `#9ec5f4`. The Perito Moreno shore and ice-front blue is the ramp's 300 m stop, so it follows any change to the ramp. Daylight's four blues were copied from the ramp as fixed values; if the ramp changes, they need recomputing.
-- **Daylight first draft** is waiting for your review (entry below).
+- **Wind first draft** is waiting for your review (entry below). Daylight was approved as drawn on 2026-11-14.
+
+## 2026-11-14 — Wind poster, first draft
+
+### Agreed before starting
+
+- From the Phase 3 plan (2026-10-24): one poster with all three ERA5 cells so they compare directly; lead with gusts, labeled "model estimate (ERA5)" and "regional climate pattern, not a forecast"; a grid of every January day 2017–2026 colored by the day's strongest gust; the count of days over 50 km/h; a wind rose (data confirmed the day before); the shared El Chaltén cell counted once; rain labeled as the mountain cell, not the town. 16 × 20 in. You approved the Daylight draft without changes, so I moved on.
+
+### Why 50 km/h
+
+- **Where it came from:** your suggestion on 2026-10-24 ("days in Januaries 2017–2026 with gusts over 50 km/h"). The pipeline counts strictly over 50, because ERA5 has days of exactly 50.0.
+- **What it means:** 50 km/h is the top of Beaufort force 6, "strong" (41–51 km/h: "umbrellas used with difficulty"), just below force 7 (52–62 km/h: "inconvenience felt when walking against the wind"), in the Hong Kong Observatory's land criteria (https://my.weather.gov.hk/en/education/weather/wind-and-pressure/00112a-Beaufort_Land_Sea_Criterion.html, read 2026-11-14). The poster says that the Beaufort scale describes the average wind and these are peak gusts, so the comparison is a guide, not an equivalence.
+- **What it does to the counts:** 252, 230 and 194 of 310 days, so most January days count. The squares' shades still separate a 55 km/h day from a 110 km/h one. `THRESHOLD_KMH` is the marked tweak; the counts, squares and key follow it (60 and 80 are worth trying).
+- **Alternatives:** 60 or 80 km/h (the pipeline already counts both: 60 is mid force 7, 80 is force 9 "gale"); a per-cell percentile (wouldn't compare across cells).
+
+### Layout and drawing
+
+- **Three columns, one per ERA5 cell:** the El Chaltén mountain cell (both trailheads; one column, counted once), Paine Grande and the Welcome Center, under their region headings. Each column: the cell's name, its hikes and how far away the model's grid point is, the big count, a calendar grid, then the rose with the median and strongest gust and the cell's wet days beside it.
+- **First tried horizontal bands** (years as rows, days as columns): the squares came out the same size but left about 3 in of empty page. Columns fill the page at the same square size (0.22 in) and put the three counts side by side.
+- **Calendar grid:** each column of squares is one January (labeled ’17 to ’26; a four-digit year is wider than a square), each square one day, 1 January at the top. Days at or under the threshold are a pale neutral `#e7e2da`; days over it run through one warm hue in even steps of OKLab lightness, `#f0ca96` (L 0.86) to `#692f1a` (L 0.38), from 50 to 125 km/h (the strongest gust is 122 km/h). Lightness carries the order, so it survives grayscale and color blindness; my own calculation, as the dataviz validator is gone from this machine. Each January's count is under its column.
+- **Wind rose:** 16 petals pointing to where the wind came from (meteorological convention), length = share of the 310 days, on one scale for all three roses (the longest petal on the poster sets it), with rings at 25% and 50%. The wind comes mostly from the west-northwest quarter everywhere: El Chaltén NW 152 and WNW 139 days; Paine Grande WNW 190 (61%), W 74; Welcome Center WNW 118, W 111.
+- **Checks:** the sketch recounts the days over 50 km/h and the strongest gust from the daily values and stops if they disagree with the pipeline. PDF one page, Plex embedded as TrueType. Range, Line, Daylight and Perito Moreno re-exported after the shared `style.js` change are byte-identical.
+
+### Weather credit
+
+- **Copernicus:** the licence (Licence to Use Copernicus Products, v1.2, Nov 2019) asks for "Contains modified Copernicus Climate Change Service information [Year]" where products are adapted (clause 5.1.2; our counts and medians are), plus a statement that neither the European Commission nor ECMWF is responsible for any use of the data (5.1.3). The ERA5 catalogue entry gives the same wording with "<YYYY>". Neither defines the year; I used the year the data was retrieved, 2026. The alternative reading is the years the data covers (2017–2026).
+- **ERA5 citation**, as the Climate Data Store entry gives it: Hersbach et al. (2023), ERA5 hourly data on single levels from 1940 to present, DOI 10.24381/cds.adbb2d47.
+- **Open-Meteo** (CC BY 4.0): credited with its URL, and "daily values summarized here" to indicate changes, as CC BY asks.
+- New `weather` entry in `CREDITS`; the poster also carries the `places` (OpenStreetMap) credit for the trailhead coordinates. Fetch date 2026-10-24.
 
 ## 2026-11-13 — Wind poster: data check before drawing
 
 - **The wind rose can stay.** You asked me to confirm that the archive has a daily dominant wind direction before drawing a rose. It does: the cached ERA5 answers include `wind_direction_10m_dominant` for all 310 January days (2017–2026) in each of the three cells (El Chaltén mountain cell −49.25, −73.0; Paine Grande −51.0, −73.0; Welcome Center −51.0, −72.75), with no gaps. The pipeline already turns it into a 16-point rose per cell. No new request was needed.
-- Still to do when the Wind poster starts: log why the gust count uses 50 km/h.
+- The 50 km/h threshold is logged in the entry above.
 
 ## 2026-11-13 — Daylight poster, first draft
 

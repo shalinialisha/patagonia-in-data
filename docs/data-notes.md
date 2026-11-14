@@ -13,6 +13,8 @@ The Perito Moreno companion uses OpenStreetMap only, credited as: "Walkways, vie
 
 The Daylight poster uses no outside data beyond the OSM coordinates of its three places, credited as: "Places: © OpenStreetMap contributors (ODbL), openstreetmap.org/copyright. Sun times: computed from each place's coordinates with astral 3.2 (Apache-2.0), no outside data."
 
+The Wind poster's weather credit (resolves the `[year]` above): "Weather: Open-Meteo.com (CC BY 4.0), open-meteo.com, daily values summarized here; ERA5 reanalysis, Hersbach et al. (2023), doi.org/10.24381/cds.adbb2d47. Contains modified Copernicus Climate Change Service information 2026. Neither the European Commission nor ECMWF is responsible for any use that may be made of the Copernicus information or data it contains." The year is the year the data was retrieved; the licence doesn't define it (see `decisions.md`, 2026-11-14).
+
 ## OpenStreetMap (Overpass API)
 
 - Endpoint: `https://overpass-api.de/api/interpreter` (POST, Overpass QL).

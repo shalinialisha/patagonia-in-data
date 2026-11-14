@@ -233,6 +233,9 @@ const CREDITS = {
     "Walkways, viewpoints, lake and glacier outlines: © OpenStreetMap contributors (ODbL), openstreetmap.org/copyright.",
   places: "Places: © OpenStreetMap contributors (ODbL), openstreetmap.org/copyright.",
   sun: "Sun times: computed from each place's coordinates with astral 3.2 (Apache-2.0), no outside data.",
+  // {year}: the year the ERA5 data was retrieved (see docs/data-notes.md).
+  weather:
+    "Weather: Open-Meteo.com (CC BY 4.0), open-meteo.com, daily values summarized here; ERA5 reanalysis, Hersbach et al. (2023), doi.org/10.24381/cds.adbb2d47. Contains modified Copernicus Climate Change Service information {year}. Neither the European Commission nor ECMWF is responsible for any use that may be made of the Copernicus information or data it contains.",
   elevation:
     "Elevation: Open-Meteo.com Elevation API (CC BY 4.0), open-meteo.com; produced using Copernicus WorldDEM™-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.",
 };
