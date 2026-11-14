@@ -4,9 +4,13 @@ Context, decision, alternatives, why. Newest first.
 
 ## Open questions
 
-- **Round 2 of changes** (entries below): Wind's wide day boxes and the darker glacier ice are waiting for your review. The Daylight test print is settled.
 - **Du Bois edition:** lettering it in capitals with a centered title, as Du Bois's plates are, is dropped for now at your request (2026-11-14). The draft keeps the series' Plex type and left-aligned header.
-- **Phase 3:** every poster in the series has a draft in `export/` (Range, Line, Perito Moreno, Daylight, Wind, Du Bois edition). You chose more rounds of changes before merging `phase-3` into main (2026-11-14).
+- **Phase 3:** every poster in the set is approved as drawn (entry below). You chose more rounds of changes before merging `phase-3` into main (2026-11-14), so the merge waits for you to say the rounds are done.
+
+## 2026-11-14 — Round 2 approved
+
+- **Decision (yours, "yes to all"):** Wind's wide day boxes, and the darker glacier ice with the glacier's name in the darker blue, stay as drawn. With the Daylight test print settled, every Phase 3 poster (Range, Line, Perito Moreno, Daylight, Wind, Du Bois edition) has an approved draft.
+- **Check:** every sketch and variant re-exported (`./scripts/export.sh <sketch> all`). All ten SVGs are byte-identical to the files already in `export/`, so the print files are current. Every PDF is one page with Plex embedded as TrueType.
 
 ## 2026-11-14 — Daylight test print approved; glacier ice darker
 
