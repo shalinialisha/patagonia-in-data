@@ -37,7 +37,7 @@ Trip window: roughly mid-December 2026 to mid-January 2027; the Patagonia hikes 
 2. **Line:** each trail drawn as a single line from above, from OSM, with elevation shown by line weight or color.
 3. **Daylight:** one ring per trip day: the night portion vs. daylight (these latitudes get very long January days), sunrise and sunset marked.
 4. **Wind:** a poster per region showing how windy past Januaries were at the trailheads.
-5. **Du Bois edition:** one of the above in the W.E.B. Du Bois 1900 palette (crimson, gold, black, tan on cream), tying to my dubois-charts project.
+5. **Du Bois edition:** one of the above in the W.E.B. Du Bois 1900 palette (crimson, gold, black, tan on cream), tying to my dubois-charts project. Built as a variant of Range (`?colors=dubois`, exported as `range_dubois`), with the palette copied from dubois-charts (see `docs/decisions.md`, 2026-11-14).
 
 After the trip: overlay my GPS tracks on the planned lines (where I went vs. the map), my pace on the elevation profiles, and dated notes.
 

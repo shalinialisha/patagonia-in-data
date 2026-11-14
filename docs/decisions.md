@@ -5,7 +5,29 @@ Context, decision, alternatives, why. Newest first.
 ## Open questions
 
 - **Line test print (Grey Glacier).** `export/line_testprint.pdf` not printed yet as of 2026-11-13. The light end of the ramp stays `#b7d3f6` until you say whether Grey holds up; the fallback is `#9ec5f4`. The Perito Moreno shore and ice-front blue is the ramp's 300 m stop, so it follows any change to the ramp. Daylight's four blues were copied from the ramp as fixed values; if the ramp changes, they need recomputing.
-- **Wind first draft** is waiting for your review (entry below). Daylight was approved as drawn on 2026-11-14.
+- **Du Bois edition first draft** is waiting for your review (entry below). Wind was approved as drawn on 2026-11-14 ("keep going").
+- **Phase 3 status:** every poster in the series now has a first draft in `export/` (Range, Line, Perito Moreno, Daylight, Wind, Du Bois edition). Merging `phase-3` into main waits for your word.
+
+## 2026-11-14 — Du Bois edition, first draft
+
+### Agreed before starting
+
+- From the Phase 3 plan (2026-10-24): Range as the base, palette values taken from `~/Desktop/projects/dubois-charts` (read only; nothing there was changed), with the source file noted here. You said "keep going" after the Wind draft, so I took Wind as approved and moved on.
+
+### Where the colors came from (dubois-charts, read only)
+
+- **Paper `#ded7c9`:** `dubois_charts/charts/_common.py`, `COLOR_CREAM`, the cream every dubois-charts chart is drawn on. Its measured Plate 51 paper is `#d9d2c6` (`colors.py`, `DUBOIS_VERIFIED_PLATE51`), which the charts render as `#ded7c9`.
+- **Ink `#1d1d1d`:** `dubois_charts/colors.py`, `DUBOIS_VERIFIED_PLATE51["black"]`, measured from a scan of Plate 51.
+- **Crimson `#DC143C`, gold `#D4AF37`, tan `#D2B48C`:** `dubois_charts/colors.py`, `DUBOIS_PRIMARY`. That file says these are "in the spirit of Du Bois", not measured from a plate, so the poster says "in the colors of" his data portraits rather than claiming exact plate colors.
+- **Muted text `#595753` and grid lines `#c0baae` are mine,** mixed from the ink and the paper in OKLab, because the series' grays nearly vanish on the darker cream (muted text would drop to 3.9:1; the new one is 5.0:1).
+- They live in `DUBOIS` in `sketches/shared/style.js`, with the same notes.
+
+### Drawing
+
+- **A Range variant, not a new sketch:** `index.html?colors=dubois`, exported with `./scripts/export.sh range dubois` as `export/range_dubois.*`. Same layout, rows, scales and footnotes as Range at 16 × 20; only the colors change, plus one sentence in the subtitle naming the edition.
+- **Fills by depth, like the tints:** each region's front row crimson, the row behind it gold, the next tan (Laguna de los Tres crimson, Laguna Torre gold, its Maestri extension tan; Base of the Towers crimson, French Valley gold, Grey tan). The scale note says the colors show depth, not data. Gold and tan are close in lightness (OKLab 0.77 and 0.79) but differ in saturation, and every ridge has its ink line, so they stay apart where they meet.
+- **Checks:** PDF one page, Plex embedded as TrueType. `range` (tint) and `range_ink` re-exported after the change are byte-identical.
+- **Not done, to ask you:** Du Bois's plates are hand-lettered in capitals with centered titles. The draft keeps the series' Plex type and left-aligned header so it still reads as part of the set.
 
 ## 2026-11-14 — Wind poster, first draft
 

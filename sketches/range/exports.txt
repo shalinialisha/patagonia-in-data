@@ -1,3 +1,4 @@
 # variant   output-name       page        query       (first line = default)
 tint        range             index.html  colors=tint
 ink         range_ink         index.html  colors=ink
+dubois      range_dubois      index.html  colors=dubois

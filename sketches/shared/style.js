@@ -141,6 +141,29 @@ const PALETTE = {
   inkLight: "#E4DED2", // ink version: a faint wash for optional extensions
 };
 
+// Du Bois edition: the palette of W.E.B. Du Bois's data portraits for the
+// 1900 Paris Exposition, copied from ~/Desktop/projects/dubois-charts
+// (read only):
+//   paper   #ded7c9  dubois_charts/charts/_common.py COLOR_CREAM, the cream
+//                    every dubois-charts chart is drawn on
+//   ink     #1d1d1d  dubois_charts/colors.py DUBOIS_VERIFIED_PLATE51 "black",
+//                    measured from a scan of Plate 51
+//   crimson #DC143C, gold #D4AF37, tan #D2B48C  dubois_charts/colors.py
+//                    DUBOIS_PRIMARY, which that file calls "in the spirit
+//                    of Du Bois", not measured from a plate
+// `muted` and `faint` are not from dubois-charts: they mix the ink into the
+// paper in OKLab (35% and 86% of the way to the paper), so secondary text
+// stays readable (5.0:1) and grid lines stay faint on the darker cream.
+const DUBOIS = {
+  paper: "#ded7c9",
+  ink: "#1d1d1d",
+  crimson: "#DC143C",
+  gold: "#D4AF37",
+  tan: "#D2B48C",
+  muted: "#595753",
+  faint: "#c0baae",
+};
+
 // Atmospheric perspective: far-away hills look paler. Each step back raises
 // the color's OKLab lightness and leaves its hue alone, so a tint stays blue
 // or sandy instead of drifting gray as it would if mixed with the paper.

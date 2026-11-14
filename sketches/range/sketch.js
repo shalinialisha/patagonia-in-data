@@ -19,7 +19,8 @@
 // We draw the smoothed column, and every number printed on the poster
 // describes that drawn line (start and end are the same in both columns).
 //
-// Colors: open index.html?colors=tint or index.html?colors=ink.
+// Colors: open index.html?colors=tint, ?colors=ink or ?colors=dubois (the
+// Du Bois edition, in the palette of W.E.B. Du Bois's 1900 data portraits).
 // Page size: add &size=WIDTHxHEIGHT in inches, e.g. ?colors=tint&size=16x20.
 
 // ✏️ TRY THIS: how much taller than "true scale" the heights are drawn.
@@ -43,7 +44,15 @@ const ROWS = [
 ];
 
 const QUERY = new URLSearchParams(location.search);
-const MODE = QUERY.get("colors") === "ink" ? "ink" : "tint";
+const MODE = ["ink", "dubois"].includes(QUERY.get("colors")) ? QUERY.get("colors") : "tint";
+// The Du Bois edition repaints everything, header and footnotes included,
+// with the Du Bois palette (DUBOIS in shared/style.js).
+if (MODE === "dubois") {
+  Object.assign(PALETTE, { paper: DUBOIS.paper, ink: DUBOIS.ink, muted: DUBOIS.muted, faint: DUBOIS.faint });
+}
+// Du Bois fills by depth, front row first: crimson, then gold, then tan.
+// Like the tints, they show depth, not data.
+const DUBOIS_DEPTH = [DUBOIS.crimson, DUBOIS.gold, DUBOIS.tan];
 
 // The page size in inches. The drawing is laid out to fit whatever this is.
 const [PAGE_W, PAGE_H] = (QUERY.get("size") || `${POSTER_W_IN}x${POSTER_H_IN}`).split("x").map(Number);
@@ -259,7 +268,10 @@ function drawHeader() {
     MARGIN,
     "Five trails, one scale",
     "Elevation profiles of five day hikes for January 2027, each drawn one-way from trailhead (left) " +
-      "to viewpoint, all at the same scale so their lengths and heights compare.",
+      "to viewpoint, all at the same scale so their lengths and heights compare." +
+      (MODE === "dubois"
+        ? " Du Bois edition: in the colors of W.E.B. Du Bois's data portraits for the 1900 Paris Exposition."
+        : ""),
     12.5,
   );
 }
@@ -324,7 +336,11 @@ const SCALE_NOTE_PT = 9;
 function scaleNote() {
   const inPerKm = PX_PER_KM / PPI;
   const inPer1000m = up(1000) / PPI;
-  const depth = MODE === "ink" ? "" : " Paler ridges are further back; the tint shows depth, not data.";
+  const depth = {
+    ink: "",
+    tint: " Paler ridges are further back; the tint shows depth, not data.",
+    dubois: " Front to back, ridges are crimson, gold, then tan; the colors show depth, not data.",
+  }[MODE];
   return (
     `Same scales in every row: 1 km across = ${inPerKm.toFixed(2)} in; 1,000 m up = ${inPer1000m.toFixed(2)} in, ` +
     `so heights are drawn ${VERTICAL_STRETCH}× the horizontal scale. Each baseline is sea level; ` +
@@ -341,8 +357,14 @@ function axisBlockHeight() {
 // --- One profile ----------------------------------------------------------------
 function drawProfile(t, base, rowsBack) {
   const regionFill = PALETTE.regions[t.region].fill;
-  const mainFill = MODE === "ink" ? PALETTE.paper : depthTint(regionFill, rowsBack);
-  const extFill = MODE === "ink" ? PALETTE.inkLight : depthTint(regionFill, rowsBack + 1);
+  const fills = {
+    ink: [PALETTE.paper, PALETTE.inkLight],
+    tint: [depthTint(regionFill, rowsBack), depthTint(regionFill, rowsBack + 1)],
+    dubois: [DUBOIS_DEPTH[rowsBack], DUBOIS_DEPTH[rowsBack + 1]],
+  }[MODE];
+  const needed = (t.extensions || []).length ? fills : fills.slice(0, 1);
+  if (needed.some((f) => !f)) throw new Error(`${t.id}: no ${MODE} fill ${rowsBack} rows back`);
+  const [mainFill, extFill] = fills;
 
   // 1. Solid fills first: the main ridge, then any optional extension
   //    (Laguna Torre -> Mirador Maestri), which starts where the main
