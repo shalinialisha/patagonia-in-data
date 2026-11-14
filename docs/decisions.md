@@ -4,9 +4,13 @@ Context, decision, alternatives, why. Newest first.
 
 ## Open questions
 
-- **Line test print (Grey Glacier).** `export/line_testprint.pdf` not printed yet as of 2026-11-13. The light end of the ramp stays `#b7d3f6` until you say whether Grey holds up; the fallback is `#9ec5f4`. The Perito Moreno shore and ice-front blue is the ramp's 300 m stop, so it follows any change to the ramp. Daylight's four blues were copied from the ramp as fixed values; if the ramp changes, they need recomputing.
-- **Du Bois edition first draft** is waiting for your review (entry below). Wind was approved as drawn on 2026-11-14 ("keep going").
-- **Phase 3 status:** every poster in the series now has a first draft in `export/` (Range, Line, Perito Moreno, Daylight, Wind, Du Bois edition). Merging `phase-3` into main waits for your word.
+- **Du Bois edition first draft** is waiting for your review (entry below), including whether to letter it in capitals with a centered title, as Du Bois's plates are. Wind was approved as drawn on 2026-11-14 ("keep going").
+- **Phase 3:** every poster in the series has a first draft in `export/` (Range, Line, Perito Moreno, Daylight, Wind, Du Bois edition). You chose more rounds of changes before merging `phase-3` into main (2026-11-14).
+
+## 2026-11-14 — Line test print: Grey approved
+
+- **Decision (yours):** Grey Glacier holds up on the printed test page (`export/line_testprint.pdf`), so the color scale's light end stays `#b7d3f6`. The fallback `#9ec5f4` isn't needed, and nothing changes in the Line poster.
+- **Also settled by this:** the Perito Moreno shore and ice-front blue (the ramp's 300 m stop) and Daylight's four blues (fixed values copied from the ramp) stay as they are.
 
 ## 2026-11-14 — Du Bois edition, first draft
 
