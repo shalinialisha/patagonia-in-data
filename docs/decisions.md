@@ -7,6 +7,11 @@ Context, decision, alternatives, why. Newest first.
 - **Line test print (Grey Glacier).** `export/line_testprint.pdf` not printed yet as of 2026-11-13. The light end of the ramp stays `#b7d3f6` until you say whether Grey holds up; the fallback is `#9ec5f4`. The Perito Moreno shore and ice-front blue is the ramp's 300 m stop, so it follows any change to the ramp. Daylight's four blues were copied from the ramp as fixed values; if the ramp changes, they need recomputing.
 - **Daylight first draft** is waiting for your review (entry below).
 
+## 2026-11-13 — Wind poster: data check before drawing
+
+- **The wind rose can stay.** You asked me to confirm that the archive has a daily dominant wind direction before drawing a rose. It does: the cached ERA5 answers include `wind_direction_10m_dominant` for all 310 January days (2017–2026) in each of the three cells (El Chaltén mountain cell −49.25, −73.0; Paine Grande −51.0, −73.0; Welcome Center −51.0, −72.75), with no gaps. The pipeline already turns it into a 16-point rose per cell. No new request was needed.
+- Still to do when the Wind poster starts: log why the gust count uses 50 km/h.
+
 ## 2026-11-13 — Daylight poster, first draft
 
 ### Agreed before starting
