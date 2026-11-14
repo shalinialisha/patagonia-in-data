@@ -25,7 +25,7 @@ Trip window: roughly mid-December 2026 to mid-January 2027; the Patagonia hikes 
 
 | Layer | Source | Notes |
 |---|---|---|
-| Trail lines | OpenStreetMap via the Overpass API (`https://overpass-api.de/api/interpreter`) | Trails may be split into many ways or grouped into route relations. Find each trail by name in Phase 0 and show me what was found before using it. Follow the Overpass usage policy: few, cached queries. License: ODbL, credit "© OpenStreetMap contributors". |
+| Trail lines | OpenStreetMap via the Overpass API (`https://overpass-api.de/api/interpreter`) | Trails may be split into many ways or grouped into route relations. Find each trail by name in Phase 0 and show me what was found before using it. Follow the Overpass usage policy: few, cached queries. License: ODbL, credit "© OpenStreetMap contributors". The Perito Moreno companion also uses OSM viewpoints and one extra query for the lake shore and glacier outlines around the walkways (approved 2026-11-13). |
 | Elevation | Open-Meteo Elevation API (`https://api.open-meteo.com/v1/elevation`) | Copernicus DEM GLO-90 (90 m grid, a surface model: includes forest canopy and ice); up to 100 coordinates per request (verified Phase 0). Resample each trail to evenly spaced points (e.g., every 25 m) first, then smooth or apply a threshold before counting elevation gain. Alternative if it's too coarse: Copernicus 30 m tiles; ask before switching. |
 | Daylight | Computed from latitude, longitude and date | Use a small astronomy library (propose one; ask before adding). Sunrise, sunset, civil twilight for every trip day at each location. Both regions are UTC−3 all year; use explicit time zones. Near 49–51°S in early January astronomical twilight can last all night (on some nights, depending on latitude and date; computed per night); handle "never ends" explicitly. Until the itinerary is fixed, use placeholder January dates clearly marked as placeholders. |
 | Weather | Open-Meteo Historical Weather API (`https://archive-api.open-meteo.com/v1/archive`) | Past Januaries (e.g., the last 10) at each trailhead: daily wind speed and gusts, temperature, precipitation. Verify parameters and attribution in Phase 0. Reanalysis on a grid several km wide: the posters must say "regional climate pattern, not a forecast". |
@@ -59,6 +59,7 @@ patagonia-in-data/
 ├── sketches/                  # p5.js, one folder per poster
 │   ├── range/
 │   ├── line/
+│   ├── perito_moreno/         # 11 x 14 in companion: walkways, map only
 │   ├── daylight/
 │   └── wind/
 ├── export/                    # print files (gitignored)

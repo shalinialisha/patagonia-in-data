@@ -4,7 +4,45 @@ Context, decision, alternatives, why. Newest first.
 
 ## Open questions
 
-None. Phase 1 summary checked by you on 2026-10-24; phase-1 merged into main.
+- **Line test print (Grey Glacier).** `export/line_testprint.pdf` not printed yet as of 2026-11-13. The light end of the ramp stays `#b7d3f6` until you say whether Grey holds up; the fallback is `#9ec5f4`. The Perito Moreno shore and ice-front blue is the ramp's 300 m stop, so it follows any change to the ramp.
+- **Perito Moreno first draft** is waiting for your review (entry below).
+
+## 2026-11-13 — Perito Moreno companion, first draft
+
+### Agreed before starting
+
+- Your answers to the three design questions: add the viewpoints to the pipeline (from the cached OSM answer, no new request); make **one new Overpass request** for the lake and glacier outlines; draw stairs with **fine cross-ticks**. Size 11 × 14 in, as confirmed on 2026-10-31.
+
+### Request made (Overpass, 1 request)
+
+- **What was asked** (`osm.build_surroundings_query`): every lake and glacier (`natural=water|glacier`, ways and relations) that crosses the El Calafate search box `[-50.50, -73.08, -50.44, -72.98]`, with outlines **cut to that box** (`out body geom(box)`: points outside come back as null), plus the names and centre points of any named bays or straits in the box (for labels).
+- **First try failed:** HTTP 502 from overpass-api.de; its backend said it was "at capacity" and asked for retries with exponential backoff. The pipeline's cache retries only on 429, so I retried by hand a few minutes later, and that try succeeded. Nothing was cached from the failed try.
+- **What came back** (fetched 2026-11-13 22:32:38 UTC; OSM data as of 22:31:27 UTC; 328 KB; cached as `data/raw/osm/el_calafate_surroundings.json`):
+
+| OSM element | What it is | In the box |
+|---|---|---|
+| relation 2426420 "Lago Argentino" (`natural=water`, lake) | 309 member ways | 16 ways with points in the box (15 outer, 1 inner) |
+| relation 5944197 "Glaciar Perito Moreno" (`natural=glacier`, tidewater) | 17 member ways | 5 |
+| relation 9448622 "Campo de Hielo Patagónico Sur" (icefield) | 532 member ways | the same 5 ways as Perito Moreno |
+| way 1237776124 (`natural=water`, no name) | a small pond 3.7 km east | outside the frame |
+| relations 11224802 "Canal de los Témpanos", 11248070 "Brazo Rico" (`natural=bay`) | names and centre points only | |
+
+- **The ice front** is the two ways that belong to both the lake and the glacier: 395905358 and 818153220. The pipeline lists each outline way once with every kind it belongs to (`surroundings.outlines` in `perito_moreno.json`), splitting cut outlines at the nulls so no straight line is drawn across a gap.
+
+### Pipeline
+
+- `perito_moreno.json` gains `viewpoints` (named `tourism=viewpoint` nodes within `within_m`, 1 km, of Segundo Balcón: Primer and Segundo Balcón, Balcón norte, Balcón Inferior, Miradores 1–3; Velo De Novia, 3.7 km away across the lake, is left out), `surroundings` (search box, outlines, named bays) and `sources.surroundings_fetched_at`. Switched on by `surroundings: true` in the trail's `osm:` block.
+- Tests: one end-to-end test from trimmed real answers (`tests/fixtures/raw/osm/el_calafate.json` whole; `el_calafate_surroundings.json` with each relation cut down to the 9 member ways near the walkways) and one for gap splitting and the ice front. 36 pass.
+
+### Layout and drawing
+
+- **Scale 1:7,500** (1 km = 5.25 in), from `chooseScale()`: the largest round scale at which every walkway plus 60 m of ground on each side fits the frame (5,000 doesn't fit; the walkways are 7.94 in tall at 7,500, in a frame 8.62 in tall).
+- **Frame:** 6.85 × 8.62 in, showing 1.30 × 1.64 km of ground. The walkways sit near its right edge, so the extra width shows the water and the ice front to the west. A thin rule closes the frame, so cut outlines end on a line. The key sits in a 2 in column to the right, with the scale bar and north arrow at its foot.
+- **Lines:** walkways in the series' darkest blue `#0d366b` at 2 pt (`LINE_PT`, the marked tweak; about 5 m of ground). Stairs: 0.6 pt cross-ticks every 3.2 pt, 5.2 pt long. Shore 0.75 pt and ice front 2.25 pt, both in the ramp's 300 m blue `#70aaf0`, so the walkways read first.
+- **Labels** are placed by eye (`VIEWPOINT_LABELS`, `PATH_LABELS`), with a thin leader when a label sits more than 0.15 in from its mark. Viewpoint names are 8 pt (8.5 on Line) so the three miradores fit between the walkway and the shore. Each path name sits beside its longest OSM way. "Lago Argentino" and "Glaciar Perito Moreno" come from the relations' names and are set in open water and on the ice.
+- **No text halos.** Outlined (stroked) text came out of Chrome as Type 3 fonts, and the export's font check failed it, so labels sit in clear space instead.
+- **Credit:** a new `osmMap` entry, "Walkways, viewpoints, lake and glacier outlines: © OpenStreetMap contributors (ODbL), openstreetmap.org/copyright.", with both fetch dates. The footnotes' numbers and names (106 ways, 5.0 km, 37 stairs over 641 m, 2.0 km unnamed, the two bays, the 7 × 7 km search box) are computed from the data.
+- **Checks:** PDF is one page with Plex embedded as TrueType. Range and Line SVGs re-exported after the shared `style.js` change are byte-identical.
 
 ## 2026-10-31 — Line test print, American spelling, export fixes
 

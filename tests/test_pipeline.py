@@ -1,4 +1,4 @@
-"""End to end for one trail, from trimmed real API answers, fully offline."""
+"""End to end for one trail at a time, from trimmed real API answers, fully offline."""
 
 import pytest
 
@@ -29,3 +29,25 @@ def test_laguna_de_los_tres_end_to_end(fixture_raw):
     # The smoothed high point is the top of the drawn line.
     assert out["samples"][st["max_smoothed_index"]][4] == st["max_smoothed_m"]
     assert st["max_smoothed_m"] == max(s[4] for s in out["samples"]) <= st["max_m"]
+
+
+def test_perito_moreno_map_end_to_end(fixture_raw):
+    """Everything the companion poster draws: walkways, viewpoints, shore, ice front."""
+    config = load_config()
+    trail = next(t for t in config["trails"] if t["id"] == "perito_moreno")
+    out = build_trail(trail, config["regions"]["el_calafate"], config["settings"])
+
+    assert len(out["ways"]) == 106
+    assert out["total_way_km"] == pytest.approx(5.036, abs=0.001)
+    # Named viewpoints within 1 km of Segundo Balcón. Velo De Novia, 3.7 km
+    # away across the lake, is in the same OSM answer but not on this map.
+    assert [v["name"] for v in out["viewpoints"]] == [
+        "Segundo Balcón", "Primer Balcón", "Balcón norte", "Balcón Inferior",
+        "Mirador 1", "Mirador 2", "Mirador 3",
+    ]
+    s = out["surroundings"]
+    # The ice front: the two ways shared by Lago Argentino and the glacier.
+    assert {o["way"] for o in s["outlines"] if o["natural"] == ["glacier", "water"]} == {395905358, 818153220}
+    assert all(len(line) >= 2 for o in s["outlines"] for line in o["lines"])
+    assert [w["name"] for w in s["named_waters"]] == ["Canal de los Témpanos", "Brazo Rico"]
+    assert out["sources"]["surroundings_fetched_at"].startswith("2026-11-13")

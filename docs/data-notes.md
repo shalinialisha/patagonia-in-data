@@ -9,12 +9,15 @@ All raw responses are cached in `data/raw/` with their fetch time (`fetched_at`)
 
 Only include the parts a poster actually uses. Open-Meteo asks for a link to https://open-meteo.com/ wherever its data is shown; in print, write the URL.
 
+The Perito Moreno companion uses OpenStreetMap only, credited as: "Walkways, viewpoints, lake and glacier outlines: © OpenStreetMap contributors (ODbL), openstreetmap.org/copyright."
+
 ## OpenStreetMap (Overpass API)
 
 - Endpoint: `https://overpass-api.de/api/interpreter` (POST, Overpass QL).
 - One query per region (`pipeline/osm.py`): hiking route relations and every path/footway/track/steps/bridleway with geometry, plus named places (trailheads, tourism features, named lakes and glaciers, Av. San Martín).
 - License: ODbL 1.0. Credit: "© OpenStreetMap contributors".
 - Fetched 2026-10-24 (OSM data timestamps 06:20–06:24 UTC). See `decisions.md` for what was found per trail.
+- **Second query, Perito Moreno only** (`osm.build_surroundings_query`): every lake and glacier crossing the El Calafate search box, with outlines cut to the box (`out geom(box)`; points outside come back as null), plus named bays and straits as centre points. Fetched 2026-11-13 22:32 UTC (OSM data as of 22:31:27 UTC). The first try that day got HTTP 502: the public server was "at capacity" and asks clients to back off and retry.
 
 ## Elevation: Open-Meteo Elevation API
 

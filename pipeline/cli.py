@@ -81,7 +81,8 @@ def build_trail(trail: dict[str, Any], region: dict[str, Any], settings: dict[st
 
     if not trail["profile"]:
         # Map-only piece: every walkway near the given point, no elevation.
-        ways = osm.ways_near(elements, tuple(cfg["within_m_of"]), cfg["within_m"])
+        center = tuple(cfg["within_m_of"])
+        ways = osm.ways_near(elements, center, cfg["within_m"])
         tags = {e["id"]: e.get("tags", {}) for e in elements if e["type"] == "way"}
         out["ways"] = [
             {
@@ -93,6 +94,19 @@ def build_trail(trail: dict[str, Any], region: dict[str, Any], settings: dict[st
             for wid, pts in sorted(ways.items())
         ]
         out["total_way_km"] = round(sum(line_length_m(p) for p in ways.values()) / 1000, 3)
+        # Viewpoints come from the same cached answer as the walkways.
+        out["viewpoints"] = osm.viewpoints_near(elements, center, cfg["within_m"])
+        if cfg.get("surroundings"):
+            # Lake and glacier outlines: a second, small query, cut to the
+            # region's search box.
+            around = osm.fetch_surroundings(trail["region"], region["search_area"])
+            around_elements = around["response"]["elements"]
+            out["surroundings"] = {
+                "search_area": region["search_area"],
+                "outlines": osm.surface_outlines(around_elements),
+                "named_waters": osm.named_waters(around_elements),
+            }
+            out["sources"]["surroundings_fetched_at"] = around["fetched_at"]
         return out
 
     main = _profiled_segment(

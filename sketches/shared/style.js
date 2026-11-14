@@ -229,6 +229,8 @@ function oklabToHex([L, A, B]) {
 // uses, plus the fetch date(s) of its data.
 const CREDITS = {
   osm: "Trails: © OpenStreetMap contributors (ODbL), openstreetmap.org/copyright.",
+  osmMap:
+    "Walkways, viewpoints, lake and glacier outlines: © OpenStreetMap contributors (ODbL), openstreetmap.org/copyright.",
   elevation:
     "Elevation: Open-Meteo.com Elevation API (CC BY 4.0), open-meteo.com; produced using Copernicus WorldDEM™-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.",
 };
