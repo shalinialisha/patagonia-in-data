@@ -4,9 +4,17 @@ Context, decision, alternatives, why. Newest first.
 
 ## Open questions
 
-- **Round 2 of changes** (entry below) is waiting for your review: Wind, the Daylight test print (to print at 100%), and Perito Moreno.
+- **Round 2 of changes** (entries below): Wind's wide day boxes and the darker glacier ice are waiting for your review. The Daylight test print is settled.
 - **Du Bois edition:** lettering it in capitals with a centered title, as Du Bois's plates are, is dropped for now at your request (2026-11-14). The draft keeps the series' Plex type and left-aligned header.
 - **Phase 3:** every poster in the series has a draft in `export/` (Range, Line, Perito Moreno, Daylight, Wind, Du Bois edition). You chose more rounds of changes before merging `phase-3` into main (2026-11-14).
+
+## 2026-11-14 — Daylight test print approved; glacier ice darker
+
+- **Decision (yours):** on the printed test sheet (`export/daylight_testprint.pdf`), daylight (gold `#f8e1aa`) and civil twilight (`#b7d3f6`) stay apart, so Daylight's colors stay as drawn.
+- **Decision (yours):** the glacier ice on Perito Moreno should be a bit darker. `#e1e8ec` → `#d4dbdf`: same hue and chroma, OKLab lightness 0.927 → 0.887. The paper is 0.950, so the step from paper to ice grows from 0.023 to 0.063.
+- **What followed (mine):** on the darker ice, the glacier's name in the lake labels' blue (`#327fde`, 11 pt italic) would drop from 3.24:1 to 2.87:1. So the glacier's name alone moves one step darker on the same blue ramp: `#1859a7`, 4.96:1 on the ice. The lake's name stays `#327fde` (3.47:1 on paper).
+- **Alternatives:** a smaller step (`#d7dee2`, L 0.897, which would leave the old label blue at 2.95:1); both water names in the darker blue (changes a label that was fine on paper).
+- **Checks:** the map stays at 1:7,500; PDF one page, Plex embedded as TrueType.
 
 ## 2026-11-14 — Round 2: Wind, Daylight test print, Perito Moreno
 

@@ -55,7 +55,11 @@ const CREDIT_GAP = 0.25;
 const WALK = ELEVATION_RAMP[ELEVATION_RAMP.length - 1][1];
 const WATER = ELEVATION_RAMP[1][1];
 const WATER_TEXT = ELEVATION_RAMP[2][1];
-const ICE = "#e1e8ec"; // a pale, cool gray for the glacier's surface
+const ICE = "#d4dbdf"; // a pale, cool gray for the glacier's surface
+// The glacier's name sits on the ice, so it's one step darker on the same
+// blue ramp than the lake's name (4.96:1 on the ice, against 3.47:1 for the
+// lake's name on paper).
+const ICE_TEXT = ELEVATION_RAMP[3][1];
 
 // Labels, placed by eye. Each says where its text sits, in inches from its
 // mark (dx right, dy down), and which end of the text is at that point
@@ -516,6 +520,7 @@ function drawPlaceNames() {
   textAlign(LEFT, BASELINE);
   text(lakeName(), frame.left + inch(LAKE_LABEL.x), frame.top + inch(LAKE_LABEL.y));
   // "Glaciar Perito Moreno" on two lines, so it fits on the ice.
+  fill(ICE_TEXT);
   const words = glacierName().split(" ");
   const gx = frame.left + inch(GLACIER_LABEL.x);
   const gy = frame.bottom + inch(GLACIER_LABEL.y);
