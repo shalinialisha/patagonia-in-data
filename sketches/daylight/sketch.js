@@ -56,6 +56,22 @@ const NOTE_PT = 8.5;
 const CREDIT_PT = 7.5;
 const CREDIT_GAP = 0.35;
 
+const SUBTITLE =
+  "Every day of January on a 24-hour clock, from 1 January at the center to 31 January at the edge: " +
+  "when the sun is up, the three stages of twilight, and the hours of full night. " +
+  "Dates are placeholders (January 2027) until the itinerary is fixed.";
+
+// index.html?sheet=testprint draws a US Letter check sheet instead: one dial
+// at the poster's exact size and the colors' key, to print at 100% and see
+// whether daylight and civil twilight stay apart on paper.
+const SHEET = new URLSearchParams(location.search).get("sheet");
+const TEST_W = 8.5;
+const TEST_H = 11;
+const TEST_MARGIN = 0.5;
+if (SHEET === "testprint") {
+  document.head.insertAdjacentHTML("beforeend", `<style>@page { size: ${TEST_W}in ${TEST_H}in; margin: 0; }</style>`);
+}
+
 let daylight;
 const trails = {};
 
@@ -65,14 +81,16 @@ function preload() {
 }
 
 function setup() {
-  createCanvas(inch(POSTER_W_IN), inch(POSTER_H_IN), SVG);
+  const test = SHEET === "testprint";
+  createCanvas(inch(test ? TEST_W : POSTER_W_IN), inch(test ? TEST_H : POSTER_H_IN), SVG);
   noLoop();
   for (const d of DIALS) {
     const from = daylight.regions[d.region].point_from;
     if (from !== `${d.trail} start`) throw new Error(`${d.region} is computed at ${from}, not ${d.trail}`);
   }
   loadPosterFonts().then(() => {
-    drawPoster();
+    if (test) drawTestPrint();
+    else drawPoster();
     document.body.dataset.layout = JSON.stringify(layoutReport());
     document.body.dataset.done = "1";
   });
@@ -137,14 +155,7 @@ function layoutReport() {
 function drawPoster() {
   background(PALETTE.paper);
   textFont(FONT);
-  headerBottom = posterHeader(
-    MARGIN,
-    "Daylight in January",
-    "Every day of January on a 24-hour clock, from 1 January at the center to 31 January at the edge: " +
-      "when the sun is up, the three stages of twilight, and the hours of full night. " +
-      "Dates are placeholders (January 2027) until the itinerary is fixed.",
-    12.5,
-  );
+  headerBottom = posterHeader(MARGIN, "Daylight in January", SUBTITLE, 12.5);
   const boxes = dialBoxes();
   DIALS.forEach((d, i) => drawDial(d, boxes[i]));
   const third = boxes[2];
@@ -152,6 +163,69 @@ function drawPoster() {
   const noteX = third.x + third.size + inch(SIDE_GAP);
   drawNoonNote(noteX, third.y + inch(LABEL_H), inch(MARGIN + TEXT_W) - noteX);
   drawFooter(footerTop());
+}
+
+// --- Test-print sheet ----------------------------------------------------------------------
+// El Chaltén's dial at exactly its size on the poster, with the colors' key
+// and a one-inch bar to confirm the page printed at 100%.
+function drawTestPrint() {
+  background(PALETTE.paper);
+  textFont(FONT);
+  // The poster's dial size, worked out from the poster's own layout.
+  headerBottom = posterHeaderBottom(SUBTITLE, 12.5);
+  const size = dialSize();
+  const x0 = inch(TEST_MARGIN);
+  noStroke();
+  fill(PALETTE.ink);
+  textStyle(BOLD);
+  textSize(pt(14));
+  textAlign(LEFT, BASELINE);
+  text("Daylight poster test print: print at 100% (Actual size)", x0, inch(0.8));
+  textStyle(NORMAL);
+  fill(PALETTE.muted);
+  const introBottom = paragraph(
+    "One dial at exactly its size on the 16 × 20 in poster. Check that daylight (gold) and civil " +
+      "twilight (pale blue) stay apart on paper. Not a poster.",
+    x0,
+    inch(0.9),
+    TEST_W - 2 * TEST_MARGIN,
+    9,
+  );
+  const barY = introBottom + inch(0.2);
+  stroke(PALETTE.ink);
+  strokeWeight(1);
+  line(x0, barY, x0 + inch(1), barY);
+  line(x0, barY - pt(3), x0, barY + pt(3));
+  line(x0 + inch(1), barY - pt(3), x0 + inch(1), barY + pt(3));
+  noStroke();
+  fill(PALETTE.ink);
+  textSize(pt(8.5));
+  textAlign(LEFT, CENTER);
+  text("this bar should measure exactly 1 in", x0 + inch(1) + pt(6), barY);
+
+  const box = { x: (inch(TEST_W) - size) / 2, y: barY + inch(0.3), size };
+  drawDial(DIALS[0], box);
+
+  // The five colors in a row under the dial.
+  const keyY = box.y + inch(LABEL_H) + size + inch(0.25);
+  const cellW = (inch(TEST_W) - 2 * x0) / STATES.length;
+  STATES.forEach((s, i) => {
+    const x = x0 + i * cellW;
+    noStroke();
+    fill(s.color);
+    rect(x, keyY, inch(0.42), inch(0.2));
+    fill(PALETTE.ink);
+    textStyle(BOLD);
+    textSize(pt(8.5));
+    textAlign(LEFT, TOP);
+    text(s.name, x, keyY + inch(0.26));
+    textStyle(NORMAL);
+    fill(PALETTE.muted);
+    paragraph(s.what, x, keyY + inch(0.26) + pt(11), (cellW - pt(6)) / PPI, 7.5);
+  });
+  fill(PALETTE.ink);
+  const { credit } = footerText();
+  paragraph(credit, x0, inch(TEST_H - TEST_MARGIN) - inch(0.45), TEST_W - 2 * TEST_MARGIN, CREDIT_PT);
 }
 
 // --- One dial ---------------------------------------------------------------------------

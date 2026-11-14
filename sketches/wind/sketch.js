@@ -1,10 +1,10 @@
 // Wind poster: ten Januaries of wind at the trailheads, from a weather model.
 //
 // Big idea: a CALENDAR GRID. One column per weather-model cell, side by side
-// so they compare. In each grid, a column of squares is one January (2017 on
-// the left) and each square is one day (1 January at the top). A square is
+// so they compare. In each grid, a column of boxes is one January (2017 on
+// the left) and each box is one day (1 January at the top). A box is
 // colored only when that day's strongest gust went over the threshold,
-// darker for stronger gusts, so counting colored squares is counting windy
+// darker for stronger gusts, so counting colored boxes is counting windy
 // days.
 //
 // Under each grid, a WIND ROSE: 16 petals, one per compass direction, each
@@ -15,7 +15,7 @@
 // regional climate pattern, not a forecast or a measurement on the trail.
 
 // ✏️ TRY THIS: the gust threshold in km/h. The big numbers, the colored
-// squares, the counts and the key all follow it. Try 60 or 80.
+// boxes, the counts and the key all follow it. Try 60 or 80.
 const THRESHOLD_KMH = 50;
 
 // One column per model cell: north to south, then Torres del Paine west to
@@ -47,9 +47,9 @@ const COL_GAP = 0.6;
 const COL_W = (TEXT_W - 2 * COL_GAP) / 3;
 const HEADING_GAP = 0.45; // from the subtitle to the region headings
 const TEXT_GAP = 0.3; // from a region heading to its columns' words
-const YEAR_H = 0.22; // year labels above the squares
-const DAY_W = 0.32; // day labels left of the squares
-const COUNT_H = 0.34; // each January's count under its squares
+const YEAR_H = 0.22; // year labels above the boxes
+const DAY_W = 0.32; // day labels left of the boxes
+const COUNT_H = 0.5; // each January's count under its boxes, and a caption
 const ROSE_BOX = 2.1; // the rose and its compass letters
 const ROSE_GAP = 0.25;
 const FACTS_GAP = 0.2; // between the rose and the words beside it
@@ -194,17 +194,17 @@ function block(lines, x, top, widthIn, draw) {
 }
 
 // --- Layout ---------------------------------------------------------------------------
-// The squares are as big as the height between the words and the key allows.
+// The day boxes are as tall as the height between the words and the key
+// allows, and as wide as the column, so each grid fills its column.
 function computeLayout() {
   const headingTop = headerBottom + inch(HEADING_GAP);
   const textTop = headingTop + regionHeadingHeight() + inch(TEXT_GAP);
   const textBottom = Math.max(...COLUMNS.map((id) => block(headBlock(weather[id]), 0, textTop, COL_W, false)));
   const gridTop = textBottom + inch(0.25) + inch(YEAR_H);
   const keyTop = footerTop() - inch(KEY_GAP) - inch(KEY_H);
-  const byHeight = (keyTop - inch(0.35) - gridTop - inch(COUNT_H) - inch(ROSE_GAP) - inch(ROSE_BOX)) / 31;
-  const byWidth = (inch(COL_W) - inch(DAY_W)) / 10;
-  const s = Math.min(byHeight, byWidth);
-  return { headingTop, textTop, gridTop, s, roseTop: gridTop + 31 * s + inch(COUNT_H) + inch(ROSE_GAP), keyTop };
+  const s = (keyTop - inch(0.35) - gridTop - inch(COUNT_H) - inch(ROSE_GAP) - inch(ROSE_BOX)) / 31;
+  const cw = (inch(COL_W) - inch(DAY_W)) / 10;
+  return { headingTop, textTop, gridTop, s, cw, roseTop: gridTop + 31 * s + inch(COUNT_H) + inch(ROSE_GAP), keyTop };
 }
 
 function colX(i) {
@@ -213,7 +213,12 @@ function colX(i) {
 
 function layoutReport() {
   const r2 = (v) => Math.round((v / PPI) * 100) / 100;
-  return { square_in: r2(layout.s), grid_top_in: r2(layout.gridTop), rose_top_in: r2(layout.roseTop), key_top_in: r2(layout.keyTop) };
+  return {
+    box_in: [r2(layout.cw), r2(layout.s)],
+    grid_top_in: r2(layout.gridTop),
+    rose_top_in: r2(layout.roseTop),
+    key_top_in: r2(layout.keyTop),
+  };
 }
 
 // --- Poster -----------------------------------------------------------------------------
@@ -244,16 +249,16 @@ function drawPoster() {
 function drawColumn(w, x, roseMax) {
   block(headBlock(w), x, layout.textTop, COL_W, true);
   drawGrid(w, x);
-  const gridMid = x + inch(DAY_W) + 5 * layout.s;
-  const roseLeft = gridMid - inch(ROSE_BOX) / 2;
-  drawRose(w, gridMid, layout.roseTop + inch(ROSE_BOX) / 2, roseMax);
+  // The rose sits under the grid's left side, its facts to its right.
+  const roseLeft = x + inch(DAY_W) - inch(0.1);
+  drawRose(w, roseLeft + inch(ROSE_BOX) / 2, layout.roseTop + inch(ROSE_BOX) / 2, roseMax);
   const factsX = roseLeft + inch(ROSE_BOX) + inch(FACTS_GAP);
   block(factsBlock(w), factsX, layout.roseTop + inch(0.15), (x + inch(COL_W) - factsX) / PPI, true);
 }
 
-// Ten columns (Januaries) of 31 squares (days), each January's count below.
+// Ten columns (Januaries) of 31 boxes (days), each January's count below.
 function drawGrid(w, x0) {
-  const s = layout.s;
+  const { s, cw } = layout;
   const gap = pt(SQUARE_GAP_PT);
   const gx = x0 + inch(DAY_W);
   const gy = layout.gridTop;
@@ -265,27 +270,26 @@ function drawGrid(w, x0) {
   textAlign(RIGHT, CENTER);
   for (const day of [1, 10, 20, 31]) text(day, gx - pt(5), gy + (day - 0.5) * s);
   years(w).forEach((year, c) => {
-    const x = gx + c * s;
-    // A four-digit year is wider than a square, so the label is ’17 … ’26.
+    const x = gx + c * cw;
     fill(PALETTE.ink);
     textSize(pt(7.5));
     textAlign(CENTER, BASELINE);
-    text(`’${year.slice(2)}`, x + s / 2, gy - pt(4));
+    text(year, x + cw / 2, gy - pt(4));
     const days = w.daily.filter((d) => d.time.startsWith(year));
     for (const d of days) {
       const r = Number(d.time.slice(8, 10)) - 1;
       fill(gustColor(d.wind_gusts_10m_max));
-      rect(x + gap / 2, gy + r * s + gap / 2, s - gap, s - gap);
+      rect(x + gap / 2, gy + r * s + gap / 2, cw - gap, s - gap);
     }
     fill(PALETTE.ink);
     textSize(pt(8.5));
     textAlign(CENTER, TOP);
-    text(windyDays(days).length, x + s / 2, gy + 31 * s + pt(4));
+    text(windyDays(days).length, x + cw / 2, gy + 31 * s + pt(4));
   });
   fill(PALETTE.muted);
   textSize(pt(8));
   textAlign(LEFT, TOP);
-  text(`days over ${THRESHOLD_KMH} km/h`, gx + 10 * s + pt(6), gy + 31 * s + pt(4.5));
+  text(`days over ${THRESHOLD_KMH} km/h in each January`, gx, gy + 31 * s + pt(17));
 }
 
 // --- Wind rose -----------------------------------------------------------------------------
@@ -387,7 +391,7 @@ function drawKey(top) {
   textStyle(NORMAL);
   fill(PALETTE.muted);
   paragraph(
-    "In each grid, a column of squares is one January, 2017 at the left, and each square one day, 1 January at " +
+    "In each grid, a column of boxes is one January, 2017 at the left, and each box one day, 1 January at " +
       "the top. Each rose petal points to where the wind mostly came from on a day; its length is the share of " +
       `the ${weather[COLUMNS[0]].daily.length} days, on one scale for all three. Rings mark 25% and 50% of days.`,
     rx,

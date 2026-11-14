@@ -70,7 +70,10 @@ function paragraph(s, x, y, widthIn, sizePt, leading = 1.4) {
 }
 
 // The header every poster in the series shares: series name, title,
-// subtitle. Positions in inches from the top-left page margin.
+// subtitle. Positions in inches from the top-left page margin. Returns the
+// y (px) just below the subtitle.
+const HEADER_SUBTITLE_TOP_IN = 1.95;
+const HEADER_SUBTITLE_PT = 14;
 function posterHeader(marginIn, title, subtitle, subtitleWidthIn) {
   noStroke();
   fill(PALETTE.muted);
@@ -86,7 +89,15 @@ function posterHeader(marginIn, title, subtitle, subtitleWidthIn) {
 
   fill(PALETTE.muted);
   textStyle(NORMAL);
-  return paragraph(subtitle, inch(marginIn), inch(1.95), subtitleWidthIn, 14);
+  return paragraph(subtitle, inch(marginIn), inch(HEADER_SUBTITLE_TOP_IN), subtitleWidthIn, HEADER_SUBTITLE_PT);
+}
+
+// Where posterHeader's subtitle would end (px), without drawing anything:
+// for a page that needs the poster's layout but doesn't draw its header,
+// such as a test print.
+function posterHeaderBottom(subtitle, subtitleWidthIn) {
+  const lines = wrapToWidth(subtitle, subtitleWidthIn, HEADER_SUBTITLE_PT).length;
+  return inch(HEADER_SUBTITLE_TOP_IN) + lines * pt(HEADER_SUBTITLE_PT) * 1.4;
 }
 
 // Region heading: a rule, the region name, then park and country, stacked

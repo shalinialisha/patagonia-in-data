@@ -55,12 +55,14 @@ const CREDIT_GAP = 0.25;
 const WALK = ELEVATION_RAMP[ELEVATION_RAMP.length - 1][1];
 const WATER = ELEVATION_RAMP[1][1];
 const WATER_TEXT = ELEVATION_RAMP[2][1];
+const ICE = "#e1e8ec"; // a pale, cool gray for the glacier's surface
 
 // Labels, placed by eye. Each says where its text sits, in inches from its
 // mark (dx right, dy down), and which end of the text is at that point
 // ("left": the text starts there; "right": it ends there). A path's mark is
 // the point `at` (0 to 1) of the way along its longest OSM way. A label set
-// further than LEADER_IN from its mark gets a thin leader line back to it.
+// further than LEADER_IN from its mark gets a thin leader line back to it;
+// on a path, the leader starts with a small dot on the line itself.
 const VIEWPOINT_LABELS = {
   "Balcón norte": { dx: -0.09, dy: 0, align: "right" },
   "Primer Balcón": { dx: 0.22, dy: -0.42, align: "left" },
@@ -72,7 +74,9 @@ const VIEWPOINT_LABELS = {
 };
 const PATH_LABELS = {
   "Paseo de la Costa": { at: 0.5, dx: 0.08, dy: 0, align: "left" },
-  "Paseo Central": { at: 0.97, dx: -0.35, dy: 0.3, align: "right" },
+  // Paseo Central runs from near Balcón norte, past Segundo Balcón, down to a
+  // junction with stairs; the leader touches it 80% of the way along.
+  "Paseo Central": { at: 0.8, dx: -0.19, dy: 0.44, align: "right", onPath: true },
   "Paseo del Bosque": { at: 0.5, dx: 0.08, dy: 0, align: "left" },
   "Paseo Inferior": { at: 0.62, dx: 0.1, dy: 0, align: "left" },
 };
@@ -184,6 +188,7 @@ function drawPoster() {
   background(PALETTE.paper);
   textFont(FONT);
   drawHeader();
+  drawIce();
   drawOutlines();
   drawWalkways();
   drawViewpoints();
@@ -243,6 +248,103 @@ function drawOutlines() {
       }
     }
   }
+}
+
+// --- Glacier ice ------------------------------------------------------------------------------
+// The ice is the part of the frame on the far side of the ice front from the
+// walkways. That only holds if no other edge of the glacier comes into the
+// frame, so that's checked first; if it ever did, the export would stop.
+function drawIce() {
+  const outlines = t.surroundings.outlines;
+  const toPx = (line) => line.map((p) => [px(p), py(p)]);
+  const isFront = (o) => o.natural.includes("glacier") && o.natural.includes("water");
+  for (const o of outlines.filter((o) => o.natural.includes("glacier") && !isFront(o))) {
+    if (o.lines.some((l) => clipPolyline(toPx(l)).length)) {
+      throw new Error(`glacier edge ${o.way} enters the frame, so the ice can't be found from the front alone`);
+    }
+  }
+  const front = joinPieces(outlines.filter(isFront).flatMap((o) => o.lines.flatMap((l) => clipPolyline(toPx(l)))));
+  // Close the front along the frame's edge, both ways round; keep the side
+  // without the walkways.
+  const walkways = t.ways.flatMap((w) => w.points).map((p) => [px(p), py(p)]);
+  const middle = [
+    walkways.reduce((s, p) => s + p[0], 0) / walkways.length,
+    walkways.reduce((s, p) => s + p[1], 0) / walkways.length,
+  ];
+  const sides = [true, false].map((clockwise) => front.concat(frameWalk(front[front.length - 1], front[0], clockwise)));
+  const ice = sides.find((poly) => !insidePolygon(middle, poly));
+  noStroke();
+  fill(ICE);
+  beginShape();
+  for (const [x, y] of ice) vertex(x, y);
+  endShape(CLOSE);
+}
+
+// Join clipped pieces that meet end to end into one line.
+function joinPieces(pieces) {
+  const near = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.5;
+  const rest = pieces.map((p) => [...p]);
+  let line = rest.shift();
+  for (let joined = true; rest.length && joined; ) {
+    joined = false;
+    for (let i = 0; i < rest.length && !joined; i++) {
+      const p = rest[i];
+      const back = [...p].reverse();
+      if (near(line[line.length - 1], p[0])) line = line.concat(p.slice(1));
+      else if (near(line[line.length - 1], back[0])) line = line.concat(back.slice(1));
+      else if (near(line[0], p[p.length - 1])) line = p.concat(line.slice(1));
+      else if (near(line[0], back[back.length - 1])) line = back.concat(line.slice(1));
+      else continue;
+      rest.splice(i, 1);
+      joined = true;
+    }
+  }
+  if (rest.length) throw new Error("the ice front doesn't join into one line inside the frame");
+  return line;
+}
+
+// The frame corners passed going from point a to point b along the frame's
+// edge, clockwise or not. Both points lie on the edge.
+function frameWalk(a, b, clockwise) {
+  const W = frame.right - frame.left;
+  const H = frame.bottom - frame.top;
+  // Position along the edge, clockwise from the top-left corner: 0-1 top,
+  // 1-2 right side, 2-3 bottom, 3-4 left side.
+  const along = ([x, y]) => {
+    if (Math.abs(y - frame.top) < 0.5) return (x - frame.left) / W;
+    if (Math.abs(x - frame.right) < 0.5) return 1 + (y - frame.top) / H;
+    if (Math.abs(y - frame.bottom) < 0.5) return 2 + (frame.right - x) / W;
+    if (Math.abs(x - frame.left) < 0.5) return 3 + (frame.bottom - y) / H;
+    throw new Error("the ice front ends inside the frame, not on its edge");
+  };
+  const corners = [
+    [frame.right, frame.top], // at 1
+    [frame.right, frame.bottom], // at 2
+    [frame.left, frame.bottom], // at 3
+    [frame.left, frame.top], // at 4 (and 0)
+  ];
+  let ta = along(a);
+  let tb = along(b);
+  const out = [];
+  if (clockwise) {
+    if (tb <= ta) tb += 4;
+    for (let c = Math.ceil(ta); c < tb; c++) if (c > ta) out.push(corners[(c - 1 + 4) % 4]);
+  } else {
+    if (tb >= ta) tb -= 4;
+    for (let c = Math.floor(ta); c > tb; c--) if (c < ta) out.push(corners[(c - 1 + 8) % 4]);
+  }
+  return out;
+}
+
+// Is point p inside the polygon? (Count edge crossings of a ray to the right.)
+function insidePolygon([x, y], poly) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i];
+    const [xj, yj] = poly[j];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
 }
 
 function drawPolyline(pts) {
@@ -369,13 +471,19 @@ function placeLabel(s, x, y, at, color) {
   const lx = x + inch(at.dx);
   const ly = y + inch(at.dy);
   if (Math.hypot(at.dx, at.dy) > LEADER_IN) {
-    // Leader: from just outside the mark to just short of the text.
+    // Leader: from the mark (a viewpoint's dot, or a dot on the path) to just
+    // short of the text.
     const gap = at.align === "left" ? -pt(2) : pt(2);
     const len = Math.hypot(lx + gap - x, ly - y);
-    const k = pt(5) / len;
+    const k = (at.onPath ? 0 : pt(5)) / len;
     stroke(PALETTE.muted);
     strokeWeight(0.75);
     line(x + (lx + gap - x) * k, y + (ly - y) * k, lx + gap, ly);
+    if (at.onPath) {
+      noStroke();
+      fill(PALETTE.ink);
+      circle(x, y, pt(3));
+    }
   }
   noStroke();
   fill(color);
@@ -480,6 +588,11 @@ function drawSideColumn() {
   strokeWeight(pt(2.25));
   line(x, y, x + sample, y);
   label("ice front (glacier meets lake)", y);
+  y += row;
+  noStroke();
+  fill(ICE);
+  rect(x, y - inch(0.09), sample, inch(0.18));
+  label("glacier ice", y);
 
   // Scale and north sit at the foot of the column, level with the frame's
   // bottom edge; the block is 1.1 in tall.
@@ -542,13 +655,13 @@ function footerText() {
       "unlabeled. A flat map: east-west distances are scaled by the cosine of the latitude, which keeps " +
       "them true to well under 1% across the frame.",
     `The lake shore and the ice front are OpenStreetMap's outlines of ${lakeName()} and ${glacierName()}, ` +
-      "cut to the frame; a line that belongs to both is where the ice meets the water. " +
+      "cut to the frame; where both meet is the ice front, and the ice beyond it is shaded. " +
       (arms.length
         ? `Arms of the lake named in OpenStreetMap within the ${boxKm[0]} × ${boxKm[1]} km area searched: ` +
           `${arms.join(" and ")}. `
         : "") +
-      "A glacier's front moves as the ice advances and breaks off, so this is where mappers last drew it, " +
-      "not a survey. Map only: no elevation or weather data.",
+      "A glacier's front moves as the ice advances and breaks off; this is where mappers last drew it. " +
+      "Map only: no elevation or weather data.",
   ];
   const dates = [t.sources.osm_fetched_at, t.sources.surroundings_fetched_at].map((d) => d.slice(0, 10));
   return { notes, credit: creditLine(["osmMap"], [...new Set(dates)].sort().join(", ")) };

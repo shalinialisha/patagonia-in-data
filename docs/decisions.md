@@ -4,8 +4,37 @@ Context, decision, alternatives, why. Newest first.
 
 ## Open questions
 
-- **Du Bois edition first draft** is waiting for your review (entry below), including whether to letter it in capitals with a centered title, as Du Bois's plates are. Wind was approved as drawn on 2026-11-14 ("keep going").
-- **Phase 3:** every poster in the series has a first draft in `export/` (Range, Line, Perito Moreno, Daylight, Wind, Du Bois edition). You chose more rounds of changes before merging `phase-3` into main (2026-11-14).
+- **Round 2 of changes** (entry below) is waiting for your review: Wind, the Daylight test print (to print at 100%), and Perito Moreno.
+- **Du Bois edition:** lettering it in capitals with a centered title, as Du Bois's plates are, is dropped for now at your request (2026-11-14). The draft keeps the series' Plex type and left-aligned header.
+- **Phase 3:** every poster in the series has a draft in `export/` (Range, Line, Perito Moreno, Daylight, Wind, Du Bois edition). You chose more rounds of changes before merging `phase-3` into main (2026-11-14).
+
+## 2026-11-14 — Round 2: Wind, Daylight test print, Perito Moreno
+
+### Wind: the empty strip beside each grid
+
+- **Context:** each grid was 10 squares of 0.22 in, about 2.5 in of a 4.1 in column, which left an empty strip beside every grid (your note).
+- **Decision:** a day is now a box as wide as the column allows (0.38 in) and as tall as before (0.22 in), so each grid fills its column and the poster's height doesn't change. Years are written in full ("2017"), and a caption under each grid's counts says what they count ("days over 50 km/h in each January"). The rose sits at the column's left, under the grid, with its numbers to its right. The comments and key say "boxes", not "squares".
+- **Alternatives:** 0.38 in squares (each grid would be 31 × 0.38 ≈ 11.8 in tall, more than the page has); squares centered in the column (two narrower strips instead of one); the rose in the strip (1.3 in is too narrow for a readable rose).
+- **Why:** the data fills the space instead of a decoration, and a column of boxes still reads as one January.
+
+### Daylight: a Letter test print
+
+- **Decision:** `./scripts/export.sh daylight testprint` → `export/daylight_testprint.pdf`: US Letter, one page, El Chaltén's dial at exactly its poster size (5.56 in across), the five colors' key, a 1 in bar to confirm it printed at 100%, and the credit line. It's for checking on paper that daylight (gold `#f8e1aa`) and civil twilight (pale blue `#b7d3f6`) stay apart.
+- **How the size stays exact:** the sheet runs the poster's own dial-size calculation rather than a copied number. A new `posterHeaderBottom()` in `sketches/shared/style.js` says where the poster's subtitle ends without drawing it, and `posterHeader()` now uses the same two constants. Every poster re-exported after the change has a byte-identical SVG (Range, Range Du Bois, Line, Perito Moreno, Daylight, Wind).
+- **Alternatives:** the whole poster tiled on Letter pages (many pages for one question); a crop of the poster PDF (would need a new tool).
+- **Why:** the same kind of sheet as the Line test print you already used.
+
+### Perito Moreno: the Paseo Central label
+
+- **Correction:** I said its pointer ended where Paseo Central meets the path from Segundo Balcón. Checked against the data, that diagonal from Segundo Balcón *is* Paseo Central: OSM way 41821342 runs from near Balcón norte, past Segundo Balcón, down to a junction with stairs. The pointer was on the right path, but at its very end, which is a junction.
+- **Decision:** the leader now touches the path 80% of the way along, in the middle of that diagonal, and ends in a small dot on the line. Viewpoint labels are unchanged.
+
+### Perito Moreno: glacier ice
+
+- **Decision:** the glacier is shaded a pale, cool gray (`#e1e8ec`). The two OSM ways that are both glacier and lake edge (the ice front, ways 395905358 and 818153220) are cut to the frame, joined into one line, and closed along the frame's edge on the side away from the walkways. New key row "glacier ice"; the second footnote says the ice beyond the front is shaded.
+- **Guard:** this only works while no other edge of the glacier enters the frame. The sketch checks that the glacier-only outlines (ways 818625564, 818625565, 1394565418) all stay outside it, and stops the export if one doesn't, or if the front doesn't join into one line ending on the frame's edge.
+- **Alternatives:** fill the glacier's full OSM outline (one more Overpass request and ring assembly, for the same shape inside this frame); hatching (busier, and it would compete with the step ticks).
+- **Footnote length:** the longer note first pushed the frame below the height 1:7,500 needs, so the map dropped to 1:10,000 and labels collided. I shortened the note (it no longer says "not a survey"; it still says the front is where mappers last drew it), and the map is back at 1:7,500.
 
 ## 2026-11-14 — Line test print: Grey approved
 
