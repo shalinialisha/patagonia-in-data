@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Patagonia in Data</title>
+    <meta name="description" content="Print posters of five Patagonia hikes, made from open data before the trip." />
+    <link href="../sketches/shared/fonts.css" rel="stylesheet" />
+    <style>
+      /* The posters' own colors (sketches/shared/style.js, PALETTE). */
+      :root {
+        --paper: #f3eee3;
+        --ink: #1f1e1c;
+        --muted: #6e685e;
+        --faint: #d9d2c4;
+        /* ✏️ TRY THIS: posters per row on a wide screen. 2 shows them
+           bigger; the page switches to 2, then 1, on narrower screens. */
+        --columns: 3;
+      }
+      * { box-sizing: border-box; }
+      html { background: var(--paper); color: var(--ink); }
+      body {
+        margin: 0 auto;
+        max-width: 1120px;
+        padding: 64px 32px 80px;
+        font: 17px/1.55 "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+      }
+      a { color: inherit; text-decoration-color: var(--muted); text-underline-offset: 2px; }
+      p, li { max-width: 68ch; }
+
+      /* Header, set like the posters' header. */
+      .series { margin: 0; font-size: 13px; letter-spacing: 0.06em; color: var(--muted); }
+      h1 { margin: 4px 0 12px; font-size: clamp(40px, 7vw, 64px); line-height: 1.05; font-weight: 700; }
+      .lede { margin: 0; font-size: 20px; color: var(--muted); }
+
+      /* Section headings, set like the posters' region headings: a rule, then bold caps. */
+      h2 {
+        margin: 72px 0 20px;
+        padding-top: 12px;
+        border-top: 1px solid var(--ink);
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+
+      .posters {
+        display: grid;
+        grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+        gap: 48px 32px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      @media (max-width: 900px) { .posters { --columns: 2; } }
+      @media (max-width: 560px) {
+        .posters { --columns: 1; }
+        body { padding: 40px 20px 64px; }
+      }
+      .posters figure { margin: 0; }
+      .posters img {
+        display: block;
+        width: 100%;
+        height: auto;
+        outline: 1px solid var(--faint); /* the posters' paper is the page's color */
+      }
+      figcaption { margin-top: 14px; font-size: 15px; }
+      figcaption h3 { margin: 0; font-size: 18px; font-weight: 600; }
+      .meta { margin: 2px 0 6px; font-size: 13px; color: var(--muted); }
+      figcaption p { margin: 0; }
+
+      .steps { padding-left: 1.3em; }
+      .steps li, .choices li { margin-bottom: 10px; }
+      .choices { padding-left: 1.1em; }
+      strong { font-weight: 600; }
+
+      .credits { font-size: 13px; color: var(--muted); }
+      .credits p { max-width: 100ch; margin: 0 0 8px; }
+      footer { margin-top: 56px; font-size: 13px; color: var(--muted); }
+    </style>
+  </head>
+  <body>
+    <header>
+      <p class="series">PATAGONIA IN DATA</p>
+      <h1>Five hikes, before I walk them</h1>
+      <p class="lede">
+        Print posters of the hikes on my January 2027 trip to Patagonia, made from open data before I left: trail
+        lines from OpenStreetMap, heights from a 90 m elevation model, ten Januaries of reanalysis weather, and the
+        sun's path computed for each place. After the trip, my own GPS tracks go on top.
+      </p>
+    </header>
+
+    <main>
+      <h2>The posters</h2>
+      <ul class="posters">
+        <li>
+          <figure>
+            <a href="images/range.jpg"><img src="images/range.jpg" width="1600" height="2000" alt="Poster titled Five trails, one scale: the elevation profiles of five hikes stacked like a mountain range, El Chaltén's trails in gray-blue above Torres del Paine's in sand, all on one kilometer scale." /></a>
+            <figcaption>
+              <h3>Five trails, one scale</h3>
+              <p class="meta">Range · 16 × 20 in</p>
+              <p>Every hike's elevation profile from trailhead to viewpoint, stacked like a mountain range on one shared scale, so lengths and heights compare at a glance. Heights are drawn four times the horizontal scale, and nearer ridges hide the ones behind.</p>
+            </figcaption>
+          </figure>
+        </li>
+        <li>
+          <figure>
+            <a href="images/line.jpg"><img src="images/line.jpg" width="1600" height="2000" alt="Poster titled Five trails from above: each trail drawn as a single blue line seen from above, darker where it climbs higher." /></a>
+            <figcaption>
+              <h3>Five trails from above</h3>
+              <p class="meta">Line · 16 × 20 in</p>
+              <p>Each trail as one OpenStreetMap line, north up, all at 1:65,000. The color follows the height along the way, on one blue running from light to dark, so it reads in grayscale and for color-blind viewers.</p>
+            </figcaption>
+          </figure>
+        </li>
+        <li>
+          <figure>
+            <a href="images/daylight.jpg"><img src="images/daylight.jpg" width="1600" height="2000" alt="Poster titled Daylight in January: three 24-hour dials of rings, mostly pale gold daylight, with bands of blue twilight and dark blue night near midnight." /></a>
+            <figcaption>
+              <h3>Daylight in January</h3>
+              <p class="meta">Daylight · 16 × 20 in</p>
+              <p>Every day of January on a 24-hour clock in three places: daylight, three stages of twilight, and full night. Early in the month the sun never sinks far enough for a fully dark minute. The dates are placeholders until my itinerary is fixed.</p>
+            </figcaption>
+          </figure>
+        </li>
+        <li>
+          <figure>
+            <a href="images/wind.jpg"><img src="images/wind.jpg" width="1600" height="2000" alt="Poster titled Wind in January: three calendar grids of January days from 2017 to 2026 in shades of orange and brown, each with a wind rose pointing west-northwest." /></a>
+            <figcaption>
+              <h3>Wind in January</h3>
+              <p class="meta">Wind · 16 × 20 in</p>
+              <p>Every January day from 2017 to 2026 around the trailheads, shaded by the day's strongest gust, with a rose of where the wind came from. Gusts passed 50 km/h on 252 of 310 days in El Chaltén's model cell. Model estimates: a regional climate pattern, not a forecast.</p>
+            </figcaption>
+          </figure>
+        </li>
+        <li>
+          <figure>
+            <a href="images/perito_moreno.jpg"><img src="images/perito_moreno.jpg" width="1600" height="2036" alt="Poster titled Perito Moreno walkways: a map of the walkways and stairs at the glacier's viewing balconies in dark blue, with the lake shore and the glacier's edge." /></a>
+            <figcaption>
+              <h3>Perito Moreno walkways</h3>
+              <p class="meta">Companion · 11 × 14 in</p>
+              <p>Every path and stair OpenStreetMap maps at the glacier's viewing balconies, at 1:7,500, with the lake shore and the ice front where mappers last drew it.</p>
+            </figcaption>
+          </figure>
+        </li>
+        <li>
+          <figure>
+            <a href="images/range_dubois.jpg"><img src="images/range_dubois.jpg" width="1600" height="2000" alt="The Range poster again on cream paper, its ridges filled crimson, gold and tan." /></a>
+            <figcaption>
+              <h3>Du Bois edition</h3>
+              <p class="meta">Range variant · 16 × 20 in</p>
+              <p>The Range poster in the colors of W.E.B. Du Bois's data portraits for the 1900 Paris Exposition: crimson, gold and tan on cream, taken from my <em>dubois-charts</em> project.</p>
+            </figcaption>
+          </figure>
+        </li>
+      </ul>
+
+      <h2>How they're made</h2>
+      <ol class="steps">
+        <li><strong>Data.</strong> Trail lines and the glacier walkways from OpenStreetMap, heights from the Copernicus DEM, daily ERA5 weather for ten Januaries (both through Open-Meteo), and sun times computed with the astral library. Every answer is cached with the date it was fetched, so the posters can be rebuilt without asking the APIs again.</li>
+        <li><strong>Pipeline.</strong> A small Python pipeline joins each trail's OpenStreetMap pieces into one line, samples it every 25 m, looks up the height of every sample, and writes small JSON files for the drawings. Its tests run offline, on saved API answers.</li>
+        <li><strong>Drawing.</strong> Each poster is a p5.js sketch drawn at print size, 96 px to the inch, saved as SVG and, through headless Chrome, as a one-page PDF with the type embedded. The images on this page are scaled down from 300 dpi renders of those PDFs.</li>
+        <li><strong>Proofs.</strong> The palest colors were checked on US Letter test prints at 100% before they were final.</li>
+      </ol>
+
+      <h2>Choices that mattered</h2>
+      <ul class="choices">
+        <li><strong>No elevation-gain totals.</strong> With a 90 m model sampled every 25 m, three reasonable ways of counting the climbing gave numbers up to nearly twice apart for the same trail (Grey Glacier: 1,036 m against 547 m). The posters print the start height, the high point and the net change, and let the drawn profile show the ups and downs.</li>
+        <li><strong>Map distances, not brochure distances.</strong> Lengths are measured along the OpenStreetMap lines. The parks' published figures sit in the footnotes for comparison; they differ by up to 12%.</li>
+        <li><strong>Weather as a model estimate.</strong> ERA5 cells are about 25 km across, so both El Chaltén trailheads fall in the same cell, and the Wind poster counts it once. It says "regional climate pattern, not a forecast".</li>
+        <li><strong>One scale per poster.</strong> The Range profiles share one kilometer scale and one height scale; the Line maps share 1:65,000. Comparison is the point.</li>
+        <li><strong>Color by lightness.</strong> Heights and twilight run through blues in even steps of lightness, so their order survives grayscale printing and color blindness.</li>
+      </ul>
+
+      <h2>After the trip</h2>
+      <p>
+        I'll record each hike on my phone. The tracks will go over the Line poster (where I walked against the map),
+        my pace onto the Range profiles, and dated notes beside them, and the Daylight poster will show only my days
+        in each place. The code for the tracks is written and tested already. It keeps only the stretch of each
+        recording that runs along the trail, so where I stayed never shows.
+      </p>
+
+      <h2>Credits</h2>
+      <div class="credits">
+        <p>Trails, walkways, viewpoints, lake and glacier outlines, places: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL).</p>
+        <p>Elevation: <a href="https://open-meteo.com/">Open-Meteo.com</a> Elevation API (CC BY 4.0); produced using Copernicus WorldDEM™-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.</p>
+        <p>Weather: <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0), daily values summarized here; ERA5 reanalysis, Hersbach et al. (2023), <a href="https://doi.org/10.24381/cds.adbb2d47">doi.org/10.24381/cds.adbb2d47</a>. Contains modified Copernicus Climate Change Service information 2026. Neither the European Commission nor ECMWF is responsible for any use that may be made of the Copernicus information or data it contains.</p>
+        <p>Sun times: computed from each place's coordinates with astral 3.2 (Apache-2.0), no outside data.</p>
+        <p>Data fetched 2026-10-24 and 2026-11-13. Type: IBM Plex Sans (SIL Open Font License). Drawn with p5.js and p5.js-svg.</p>
+      </div>
+    </main>
+
+    <footer>Shalini Thinakaran · 2026</footer>
+  </body>
+</html>

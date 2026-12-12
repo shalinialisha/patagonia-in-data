@@ -20,7 +20,7 @@ from typing import Any
 
 import httpx
 
-USER_AGENT = "patagonia-in-data/0.1 (personal art project)"
+USER_AGENT = "patagonia-in-data/0.1 (personal art project; https://github.com/shalinialisha/patagonia-in-data)"
 RAW_DIR = Path(__file__).resolve().parent.parent / "data" / "raw"
 PAUSE_AFTER_FETCH_S = 1.0  # be gentle with free APIs
 MAX_RETRIES_ON_429 = 3

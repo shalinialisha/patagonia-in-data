@@ -15,6 +15,8 @@
 #   extensions: optional add-on segments drawn dashed on posters.
 #   official: the park's published figure, copied from docs/data-notes.md.
 #     Printed in the credit notes only; posters show the OSM distance.
+# gpx: (after the trip) the file name of my recording of this hike in
+#   data/gpx/, which git ignores; see docs/recording.md.
 
 settings:
   resample_m: 25              # spacing of points along each line

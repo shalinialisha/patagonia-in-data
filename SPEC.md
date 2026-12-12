@@ -35,7 +35,7 @@ Trip window: roughly mid-December 2026 to mid-January 2027; the Patagonia hikes 
 
 1. **Range:** every hike's elevation profile stacked top to bottom like a mountain range, same horizontal scale (km) so lengths compare. Lines are one-way (start → end); name, distance and elevation gain beside each, with the round-trip distance labeled as such.
 2. **Line:** each trail drawn as a single line from above, from OSM, with elevation shown by line weight or color.
-3. **Daylight:** one ring per trip day: the night portion vs. daylight (these latitudes get very long January days), sunrise and sunset marked.
+3. **Daylight:** one ring per trip day: the night portion vs. daylight (these latitudes get very long January days), sunrise and sunset marked. With real dates, each place's dial shows only my days there (decided 2026-12-11); until then, all of January, marked as placeholders.
 4. **Wind:** a poster per region showing how windy past Januaries were at the trailheads.
 5. **Du Bois edition:** one of the above in the W.E.B. Du Bois 1900 palette (crimson, gold, black, tan on cream), tying to my dubois-charts project. Built as a variant of Range (`?colors=dubois`, exported as `range_dubois`), with the palette copied from dubois-charts (see `docs/decisions.md`, 2026-11-14).
 
@@ -52,10 +52,12 @@ patagonia-in-data/
 │   ├── elevation.py
 │   ├── daylight.py
 │   ├── weather.py
-│   └── cli.py                 # fetch | compute | all
+│   ├── gpx.py                 # my recordings lined up with the planned lines
+│   └── cli.py                 # fetch | compute | all | tracks | gpx-check
 ├── data/
 │   ├── raw/                   # cached API responses with fetch dates (gitignored)
-│   └── processed/             # JSON the sketches read (committed, small)
+│   ├── gpx/                   # my recordings (gitignored)
+│   └── processed/             # JSON the sketches read (committed, small); tracks/ after the trip
 ├── sketches/                  # p5.js, one folder per poster
 │   ├── range/
 │   ├── line/
@@ -63,10 +65,12 @@ patagonia-in-data/
 │   ├── daylight/
 │   └── wind/
 ├── export/                    # print files (gitignored)
+├── portfolio/                 # the portfolio page and its web-size poster images
 ├── tests/
 └── docs/
     ├── decisions.md
-    └── data-notes.md          # what each source is, its limits, attribution text
+    ├── data-notes.md          # what each source is, its limits, attribution text
+    └── recording.md           # what a recording needs; the dry run; after the trip
 ```
 
 Stack: Python 3.12 with `uv` (`httpx`, `pyyaml`; dev: `pytest`; propose the rest and ask). Drawing: p5.js loaded from a CDN, run with a local server. For print, export SVG where possible (propose how; ask before adding a library) or a high-resolution PNG at 300 dpi. **Ask before adding any dependency.**
@@ -81,13 +85,15 @@ Stack: Python 3.12 with `uv` (`httpx`, `pyyaml`; dev: `pytest`; propose the rest
 
 **Phase 3 — The rest of the set.** Line, Daylight, Wind and the Du Bois edition, sharing one small style module (fonts, palette, credit line). *Done when* all print files are in `export/` by Dec 8.
 
-**Phase 4 — After the trip.** Import my GPX, overlay tracks, write a short portfolio page with the posters and the process.
+**Phase 4a — Before the trip.** GPX pipeline with offline tests (`cli tracks`), a recording dry run with the app I'll use (`cli gpx-check`, `docs/recording.md`), and a draft portfolio page with the posters and the process (`portfolio/`).
+
+**Phase 4b — After the trip.** Import my GPX, overlay tracks, Daylight with my real days, and finish the portfolio page.
 
 ## 6. How we work together
 
 - **Start of each session:** read SPEC.md and `docs/decisions.md`; summarize; propose the plan for the phase; wait for my OK.
 - **Small steps.** Test after each change; commit at each green checkpoint. Never push unless I explicitly say so.
-- **Be polite to free APIs:** cache everything, few requests, User-Agent `patagonia-in-data/0.1 (personal art project)` (add the repo URL later; no email).
+- **Be polite to free APIs:** cache everything, few requests, User-Agent `patagonia-in-data/0.1 (personal art project; https://github.com/shalinialisha/patagonia-in-data)` (no email).
 - **Show the picture.** Render a PNG and show me before calling any visual step done.
 - **Never invent data.** No made-up trail lines, distances, elevations or weather.
 - **Teach as you go.** Explain the p5.js and drawing ideas (coordinate systems, scales, map projection for small areas, resampling, print resolution) so I can make the next poster myself. Leave one small, clearly marked tweak in each sketch for me to try.
