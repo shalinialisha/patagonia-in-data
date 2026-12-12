@@ -1,0 +1,3 @@
+# variant  output-name  page        query  (first line = default)
+poster     daylight     index.html
+testprint  daylight_testprint  index.html  sheet=testprint

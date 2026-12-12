@@ -17,7 +17,7 @@ Trip window: roughly mid-December 2026 to mid-January 2027; the Patagonia hikes 
 ### Principles
 
 1. **Real data, honestly labeled.** Every poster has a small, legible credit line: data sources, dates, and the exact attribution each source asks for (OpenStreetMap, Open-Meteo CC BY 4.0, Copernicus DEM, ERA5 / Copernicus Climate Change Service; wording in `docs/data-notes.md`). Don't fake a trail line or invent a number to make something prettier. If a trail isn't in OpenStreetMap the way we expect, tell me.
-2. **Print first.** Posters are designed at real print size (start at 18 × 24 in) and exported as vector (SVG/PDF) for print; a 300 dpi PNG only as a fallback or preview and exported as print-ready files; the screen is a preview.
+2. **Print first.** Posters are designed at real print size (16 × 20 in for the whole series; the Perito Moreno companion is 11 × 14 in) and exported as vector (SVG/PDF) for print; a 300 dpi PNG only as a fallback or preview and exported as print-ready files; the screen is a preview.
 3. **Reproducible.** One command fetches the data (cached locally, with fetch dates) and one renders every poster.
 4. **Readable code for a learner.** Small sketches, commented in plain English, so I can change them myself.
 
@@ -25,7 +25,7 @@ Trip window: roughly mid-December 2026 to mid-January 2027; the Patagonia hikes 
 
 | Layer | Source | Notes |
 |---|---|---|
-| Trail lines | OpenStreetMap via the Overpass API (`https://overpass-api.de/api/interpreter`) | Trails may be split into many ways or grouped into route relations. Find each trail by name in Phase 0 and show me what was found before using it. Follow the Overpass usage policy: few, cached queries. License: ODbL, credit "© OpenStreetMap contributors". |
+| Trail lines | OpenStreetMap via the Overpass API (`https://overpass-api.de/api/interpreter`) | Trails may be split into many ways or grouped into route relations. Find each trail by name in Phase 0 and show me what was found before using it. Follow the Overpass usage policy: few, cached queries. License: ODbL, credit "© OpenStreetMap contributors". The Perito Moreno companion also uses OSM viewpoints and one extra query for the lake shore and glacier outlines around the walkways (approved 2026-11-13). |
 | Elevation | Open-Meteo Elevation API (`https://api.open-meteo.com/v1/elevation`) | Copernicus DEM GLO-90 (90 m grid, a surface model: includes forest canopy and ice); up to 100 coordinates per request (verified Phase 0). Resample each trail to evenly spaced points (e.g., every 25 m) first, then smooth or apply a threshold before counting elevation gain. Alternative if it's too coarse: Copernicus 30 m tiles; ask before switching. |
 | Daylight | Computed from latitude, longitude and date | Use a small astronomy library (propose one; ask before adding). Sunrise, sunset, civil twilight for every trip day at each location. Both regions are UTC−3 all year; use explicit time zones. Near 49–51°S in early January astronomical twilight can last all night (on some nights, depending on latitude and date; computed per night); handle "never ends" explicitly. Until the itinerary is fixed, use placeholder January dates clearly marked as placeholders. |
 | Weather | Open-Meteo Historical Weather API (`https://archive-api.open-meteo.com/v1/archive`) | Past Januaries (e.g., the last 10) at each trailhead: daily wind speed and gusts, temperature, precipitation. Verify parameters and attribution in Phase 0. Reanalysis on a grid several km wide: the posters must say "regional climate pattern, not a forecast". |
@@ -37,7 +37,7 @@ Trip window: roughly mid-December 2026 to mid-January 2027; the Patagonia hikes 
 2. **Line:** each trail drawn as a single line from above, from OSM, with elevation shown by line weight or color.
 3. **Daylight:** one ring per trip day: the night portion vs. daylight (these latitudes get very long January days), sunrise and sunset marked.
 4. **Wind:** a poster per region showing how windy past Januaries were at the trailheads.
-5. **Du Bois edition:** one of the above in the W.E.B. Du Bois 1900 palette (crimson, gold, black, tan on cream), tying to my dubois-charts project.
+5. **Du Bois edition:** one of the above in the W.E.B. Du Bois 1900 palette (crimson, gold, black, tan on cream), tying to my dubois-charts project. Built as a variant of Range (`?colors=dubois`, exported as `range_dubois`), with the palette copied from dubois-charts (see `docs/decisions.md`, 2026-11-14).
 
 After the trip: overlay my GPS tracks on the planned lines (where I went vs. the map), my pace on the elevation profiles, and dated notes.
 
@@ -59,6 +59,7 @@ patagonia-in-data/
 ├── sketches/                  # p5.js, one folder per poster
 │   ├── range/
 │   ├── line/
+│   ├── perito_moreno/         # 11 x 14 in companion: walkways, map only
 │   ├── daylight/
 │   └── wind/
 ├── export/                    # print files (gitignored)

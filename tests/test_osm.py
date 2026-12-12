@@ -57,3 +57,27 @@ def test_capri_bypass_is_shorter_only_if_allowed(fixture_raw):
     capri_camp = (-49.30307, -72.92920)  # OSM node 5298100987
     from pipeline.geo import haversine_m
     assert min(haversine_m(*capri_camp, *p) for p in pts) < 20
+
+
+def test_cut_outlines_split_at_gaps_and_shared_ways_mark_the_ice_front():
+    """Overpass sends null for outline points outside the box. Joining across
+    a gap would draw a straight line where the shore never goes. A way in
+    both a lake and a glacier is the ice front, listed once with both kinds."""
+    def p(lat, lon):
+        return {"lat": lat, "lon": lon}
+
+    cut = [p(0, 0), p(0, 1), None, None, p(1, 1), p(1, 2), None, p(2, 2)]
+    front = [p(5, 5), p(5, 6)]
+    elements = [
+        {"type": "relation", "id": 1, "tags": {"natural": "water", "name": "Lake"},
+         "members": [{"type": "way", "ref": 10, "role": "outer", "geometry": cut},
+                     {"type": "way", "ref": 11, "role": "outer", "geometry": front}]},
+        {"type": "relation", "id": 2, "tags": {"natural": "glacier", "name": "Glacier"},
+         "members": [{"type": "way", "ref": 11, "role": "outer", "geometry": front}]},
+    ]
+    out = {o["way"]: o for o in osm.surface_outlines(elements)}
+    # Two pieces; the lone point after the last gap can't make a line.
+    assert out[10]["lines"] == [[[0, 0], [0, 1]], [[1, 1], [1, 2]]]
+    assert out[10]["natural"] == ["water"]
+    assert out[11]["natural"] == ["glacier", "water"]
+    assert out[11]["names"] == ["Glacier", "Lake"]

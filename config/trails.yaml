@@ -184,4 +184,7 @@ trails:
     osm:
       network: region            # all walkway ways near the balconies; drawn as a map, no profile
       within_m_of: [-50.46926, -73.03307]   # node 516438177 "Segundo Balcón"
-      within_m: 1000
+      within_m: 1000             # walkways and named viewpoints this close
+      # Lake and glacier outlines around the walkways, from one extra
+      # Overpass query cut to the region's search_area (approved 2026-11-13).
+      surroundings: true

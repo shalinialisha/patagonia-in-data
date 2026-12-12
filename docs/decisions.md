@@ -4,7 +4,255 @@ Context, decision, alternatives, why. Newest first.
 
 ## Open questions
 
-None. Phase 1 summary checked by you on 2026-10-24; phase-1 merged into main.
+- **Du Bois edition:** lettering it in capitals with a centered title, as Du Bois's plates are, is dropped for now at your request (2026-11-14). The draft keeps the series' Plex type and left-aligned header.
+- **Phase 3:** every poster in the set is approved as drawn (entry below). You chose more rounds of changes before merging `phase-3` into main (2026-11-14), so the merge waits for you to say the rounds are done.
+
+## 2026-11-14 — Round 2 approved
+
+- **Decision (yours, "yes to all"):** Wind's wide day boxes, and the darker glacier ice with the glacier's name in the darker blue, stay as drawn. With the Daylight test print settled, every Phase 3 poster (Range, Line, Perito Moreno, Daylight, Wind, Du Bois edition) has an approved draft.
+- **Check:** every sketch and variant re-exported (`./scripts/export.sh <sketch> all`). All ten SVGs are byte-identical to the files already in `export/`, so the print files are current. Every PDF is one page with Plex embedded as TrueType.
+
+## 2026-11-14 — Daylight test print approved; glacier ice darker
+
+- **Decision (yours):** on the printed test sheet (`export/daylight_testprint.pdf`), daylight (gold `#f8e1aa`) and civil twilight (`#b7d3f6`) stay apart, so Daylight's colors stay as drawn.
+- **Decision (yours):** the glacier ice on Perito Moreno should be a bit darker. `#e1e8ec` → `#d4dbdf`: same hue and chroma, OKLab lightness 0.927 → 0.887. The paper is 0.950, so the step from paper to ice grows from 0.023 to 0.063.
+- **What followed (mine):** on the darker ice, the glacier's name in the lake labels' blue (`#327fde`, 11 pt italic) would drop from 3.24:1 to 2.87:1. So the glacier's name alone moves one step darker on the same blue ramp: `#1859a7`, 4.96:1 on the ice. The lake's name stays `#327fde` (3.47:1 on paper).
+- **Alternatives:** a smaller step (`#d7dee2`, L 0.897, which would leave the old label blue at 2.95:1); both water names in the darker blue (changes a label that was fine on paper).
+- **Checks:** the map stays at 1:7,500; PDF one page, Plex embedded as TrueType.
+
+## 2026-11-14 — Round 2: Wind, Daylight test print, Perito Moreno
+
+### Wind: the empty strip beside each grid
+
+- **Context:** each grid was 10 squares of 0.22 in, about 2.5 in of a 4.1 in column, which left an empty strip beside every grid (your note).
+- **Decision:** a day is now a box as wide as the column allows (0.38 in) and as tall as before (0.22 in), so each grid fills its column and the poster's height doesn't change. Years are written in full ("2017"), and a caption under each grid's counts says what they count ("days over 50 km/h in each January"). The rose sits at the column's left, under the grid, with its numbers to its right. The comments and key say "boxes", not "squares".
+- **Alternatives:** 0.38 in squares (each grid would be 31 × 0.38 ≈ 11.8 in tall, more than the page has); squares centered in the column (two narrower strips instead of one); the rose in the strip (1.3 in is too narrow for a readable rose).
+- **Why:** the data fills the space instead of a decoration, and a column of boxes still reads as one January.
+
+### Daylight: a Letter test print
+
+- **Decision:** `./scripts/export.sh daylight testprint` → `export/daylight_testprint.pdf`: US Letter, one page, El Chaltén's dial at exactly its poster size (5.56 in across), the five colors' key, a 1 in bar to confirm it printed at 100%, and the credit line. It's for checking on paper that daylight (gold `#f8e1aa`) and civil twilight (pale blue `#b7d3f6`) stay apart.
+- **How the size stays exact:** the sheet runs the poster's own dial-size calculation rather than a copied number. A new `posterHeaderBottom()` in `sketches/shared/style.js` says where the poster's subtitle ends without drawing it, and `posterHeader()` now uses the same two constants. Every poster re-exported after the change has a byte-identical SVG (Range, Range Du Bois, Line, Perito Moreno, Daylight, Wind).
+- **Alternatives:** the whole poster tiled on Letter pages (many pages for one question); a crop of the poster PDF (would need a new tool).
+- **Why:** the same kind of sheet as the Line test print you already used.
+
+### Perito Moreno: the Paseo Central label
+
+- **Correction:** I said its pointer ended where Paseo Central meets the path from Segundo Balcón. Checked against the data, that diagonal from Segundo Balcón *is* Paseo Central: OSM way 41821342 runs from near Balcón norte, past Segundo Balcón, down to a junction with stairs. The pointer was on the right path, but at its very end, which is a junction.
+- **Decision:** the leader now touches the path 80% of the way along, in the middle of that diagonal, and ends in a small dot on the line. Viewpoint labels are unchanged.
+
+### Perito Moreno: glacier ice
+
+- **Decision:** the glacier is shaded a pale, cool gray (`#e1e8ec`). The two OSM ways that are both glacier and lake edge (the ice front, ways 395905358 and 818153220) are cut to the frame, joined into one line, and closed along the frame's edge on the side away from the walkways. New key row "glacier ice"; the second footnote says the ice beyond the front is shaded.
+- **Guard:** this only works while no other edge of the glacier enters the frame. The sketch checks that the glacier-only outlines (ways 818625564, 818625565, 1394565418) all stay outside it, and stops the export if one doesn't, or if the front doesn't join into one line ending on the frame's edge.
+- **Alternatives:** fill the glacier's full OSM outline (one more Overpass request and ring assembly, for the same shape inside this frame); hatching (busier, and it would compete with the step ticks).
+- **Footnote length:** the longer note first pushed the frame below the height 1:7,500 needs, so the map dropped to 1:10,000 and labels collided. I shortened the note (it no longer says "not a survey"; it still says the front is where mappers last drew it), and the map is back at 1:7,500.
+
+## 2026-11-14 — Line test print: Grey approved
+
+- **Decision (yours):** Grey Glacier holds up on the printed test page (`export/line_testprint.pdf`), so the color scale's light end stays `#b7d3f6`. The fallback `#9ec5f4` isn't needed, and nothing changes in the Line poster.
+- **Also settled by this:** the Perito Moreno shore and ice-front blue (the ramp's 300 m stop) and Daylight's four blues (fixed values copied from the ramp) stay as they are.
+
+## 2026-11-14 — Du Bois edition, first draft
+
+### Agreed before starting
+
+- From the Phase 3 plan (2026-10-24): Range as the base, palette values taken from `~/Desktop/projects/dubois-charts` (read only; nothing there was changed), with the source file noted here. You said "keep going" after the Wind draft, so I took Wind as approved and moved on.
+
+### Where the colors came from (dubois-charts, read only)
+
+- **Paper `#ded7c9`:** `dubois_charts/charts/_common.py`, `COLOR_CREAM`, the cream every dubois-charts chart is drawn on. Its measured Plate 51 paper is `#d9d2c6` (`colors.py`, `DUBOIS_VERIFIED_PLATE51`), which the charts render as `#ded7c9`.
+- **Ink `#1d1d1d`:** `dubois_charts/colors.py`, `DUBOIS_VERIFIED_PLATE51["black"]`, measured from a scan of Plate 51.
+- **Crimson `#DC143C`, gold `#D4AF37`, tan `#D2B48C`:** `dubois_charts/colors.py`, `DUBOIS_PRIMARY`. That file says these are "in the spirit of Du Bois", not measured from a plate, so the poster says "in the colors of" his data portraits rather than claiming exact plate colors.
+- **Muted text `#595753` and grid lines `#c0baae` are mine,** mixed from the ink and the paper in OKLab, because the series' grays nearly vanish on the darker cream (muted text would drop to 3.9:1; the new one is 5.0:1).
+- They live in `DUBOIS` in `sketches/shared/style.js`, with the same notes.
+
+### Drawing
+
+- **A Range variant, not a new sketch:** `index.html?colors=dubois`, exported with `./scripts/export.sh range dubois` as `export/range_dubois.*`. Same layout, rows, scales and footnotes as Range at 16 × 20; only the colors change, plus one sentence in the subtitle naming the edition.
+- **Fills by depth, like the tints:** each region's front row crimson, the row behind it gold, the next tan (Laguna de los Tres crimson, Laguna Torre gold, its Maestri extension tan; Base of the Towers crimson, French Valley gold, Grey tan). The scale note says the colors show depth, not data. Gold and tan are close in lightness (OKLab 0.77 and 0.79) but differ in saturation, and every ridge has its ink line, so they stay apart where they meet.
+- **Checks:** PDF one page, Plex embedded as TrueType. `range` (tint) and `range_ink` re-exported after the change are byte-identical.
+- **Not done, to ask you:** Du Bois's plates are hand-lettered in capitals with centered titles. The draft keeps the series' Plex type and left-aligned header so it still reads as part of the set.
+
+## 2026-11-14 — Wind poster, first draft
+
+### Agreed before starting
+
+- From the Phase 3 plan (2026-10-24): one poster with all three ERA5 cells so they compare directly; lead with gusts, labeled "model estimate (ERA5)" and "regional climate pattern, not a forecast"; a grid of every January day 2017–2026 colored by the day's strongest gust; the count of days over 50 km/h; a wind rose (data confirmed the day before); the shared El Chaltén cell counted once; rain labeled as the mountain cell, not the town. 16 × 20 in. You approved the Daylight draft without changes, so I moved on.
+
+### Why 50 km/h
+
+- **Where it came from:** your suggestion on 2026-10-24 ("days in Januaries 2017–2026 with gusts over 50 km/h"). The pipeline counts strictly over 50, because ERA5 has days of exactly 50.0.
+- **What it means:** 50 km/h is the top of Beaufort force 6, "strong" (41–51 km/h: "umbrellas used with difficulty"), just below force 7 (52–62 km/h: "inconvenience felt when walking against the wind"), in the Hong Kong Observatory's land criteria (https://my.weather.gov.hk/en/education/weather/wind-and-pressure/00112a-Beaufort_Land_Sea_Criterion.html, read 2026-11-14). The poster says that the Beaufort scale describes the average wind and these are peak gusts, so the comparison is a guide, not an equivalence.
+- **What it does to the counts:** 252, 230 and 194 of 310 days, so most January days count. The squares' shades still separate a 55 km/h day from a 110 km/h one. `THRESHOLD_KMH` is the marked tweak; the counts, squares and key follow it (60 and 80 are worth trying).
+- **Alternatives:** 60 or 80 km/h (the pipeline already counts both: 60 is mid force 7, 80 is force 9 "gale"); a per-cell percentile (wouldn't compare across cells).
+
+### Layout and drawing
+
+- **Three columns, one per ERA5 cell:** the El Chaltén mountain cell (both trailheads; one column, counted once), Paine Grande and the Welcome Center, under their region headings. Each column: the cell's name, its hikes and how far away the model's grid point is, the big count, a calendar grid, then the rose with the median and strongest gust and the cell's wet days beside it.
+- **First tried horizontal bands** (years as rows, days as columns): the squares came out the same size but left about 3 in of empty page. Columns fill the page at the same square size (0.22 in) and put the three counts side by side.
+- **Calendar grid:** each column of squares is one January (labeled ’17 to ’26; a four-digit year is wider than a square), each square one day, 1 January at the top. Days at or under the threshold are a pale neutral `#e7e2da`; days over it run through one warm hue in even steps of OKLab lightness, `#f0ca96` (L 0.86) to `#692f1a` (L 0.38), from 50 to 125 km/h (the strongest gust is 122 km/h). Lightness carries the order, so it survives grayscale and color blindness; my own calculation, as the dataviz validator is gone from this machine. Each January's count is under its column.
+- **Wind rose:** 16 petals pointing to where the wind came from (meteorological convention), length = share of the 310 days, on one scale for all three roses (the longest petal on the poster sets it), with rings at 25% and 50%. The wind comes mostly from the west-northwest quarter everywhere: El Chaltén NW 152 and WNW 139 days; Paine Grande WNW 190 (61%), W 74; Welcome Center WNW 118, W 111.
+- **Checks:** the sketch recounts the days over 50 km/h and the strongest gust from the daily values and stops if they disagree with the pipeline. PDF one page, Plex embedded as TrueType. Range, Line, Daylight and Perito Moreno re-exported after the shared `style.js` change are byte-identical.
+
+### Weather credit
+
+- **Copernicus:** the licence (Licence to Use Copernicus Products, v1.2, Nov 2019) asks for "Contains modified Copernicus Climate Change Service information [Year]" where products are adapted (clause 5.1.2; our counts and medians are), plus a statement that neither the European Commission nor ECMWF is responsible for any use of the data (5.1.3). The ERA5 catalogue entry gives the same wording with "<YYYY>". Neither defines the year; I used the year the data was retrieved, 2026. The alternative reading is the years the data covers (2017–2026).
+- **ERA5 citation**, as the Climate Data Store entry gives it: Hersbach et al. (2023), ERA5 hourly data on single levels from 1940 to present, DOI 10.24381/cds.adbb2d47.
+- **Open-Meteo** (CC BY 4.0): credited with its URL, and "daily values summarized here" to indicate changes, as CC BY asks.
+- New `weather` entry in `CREDITS`; the poster also carries the `places` (OpenStreetMap) credit for the trailhead coordinates. Fetch date 2026-10-24.
+
+## 2026-11-13 — Wind poster: data check before drawing
+
+- **The wind rose can stay.** You asked me to confirm that the archive has a daily dominant wind direction before drawing a rose. It does: the cached ERA5 answers include `wind_direction_10m_dominant` for all 310 January days (2017–2026) in each of the three cells (El Chaltén mountain cell −49.25, −73.0; Paine Grande −51.0, −73.0; Welcome Center −51.0, −72.75), with no gaps. The pipeline already turns it into a 16-point rose per cell. No new request was needed.
+- The 50 km/h threshold is logged in the entry above.
+
+## 2026-11-13 — Daylight poster, first draft
+
+### Agreed before starting
+
+- From the Phase 3 plan (2026-10-24): three dials on one poster, one ring per day, 24-hour clock with 12:00 at the top, local clock time (UTC−3), sunrise and sunset marked, all-night twilight drawn as its own case, and a short note on why solar noon falls near 13:55. 16 × 20 in like the series. You replied "ok" to the Perito Moreno first draft without changes, so I moved on to this one.
+
+### Pipeline: each day on a 24-hour clock
+
+- `daylight.json` gains `clock` for every day: the pieces of one calendar day, midnight to midnight, in minutes after midnight, each with the sun's state (`night`, `astronomical`, `nautical`, `civil`, `day`). `daylight.clock_day()` builds them from the day's own events plus the day before's dusks that fall after midnight (so it also computes 31 December for 1 January's first hours). Every event moves the state exactly one step, or the pipeline stops with an error. The sketch only turns minutes into angles; no astronomy in JavaScript.
+- **Why calendar days, not nights:** each ring reads midnight to midnight, the way a clock does. A night is split across two rings: its first hours end one ring, the rest begin the next. So the rings with no fully dark minute run one day past the nights flagged `astronomical_twilight_all_night`: El Chaltén 1–4 January (nights after 1–3), El Calafate 1–12 (1–11), Torres del Paine 1–15 (1–14). The poster states the ring days, which is what it draws.
+- Tests: the pieces cover the day without gaps; a previous evening's dusk after midnight opens the next day (Torres del Paine, 2 January, nautical twilight until 00:02); a day between two never-dark nights has no night. 39 pass.
+
+### Layout and drawing
+
+- **Dials** north to south: El Chaltén and El Calafate side by side, Torres del Paine centered below, with the key to its left and the solar-noon note to its right. Each dial is 5.56 in square; outer ring radius 2.33 in; the middle 30% is empty (`HOLE`, the marked tweak). 31 rings of 3.8 pt with a 0.5 pt paper gap, so every day shows as its own ring. Pieces overlap by 0.002 radians (under half a minute) so no hairline seams show in the PDF.
+- **Clock:** angle = minutes after midnight on a 24-hour circle, noon up, clockwise; hour ticks every hour, labels every 3 hours, pushed out at the sides so they clear their ticks.
+- **Colors:** daylight a pale gold `#f8e1aa`; the twilights and night are the series' blue ramp at even steps of OKLab lightness: civil `#b7d3f6` (L 0.86), nautical `#5c9cea` (0.68), astronomical `#2165b9` (0.51), night `#0d366b` (0.34). Lightness alone orders the blues, so they survive grayscale and color blindness. Daylight and civil twilight are close in lightness (0.92 vs 0.86) but differ in hue, and the sunrise and sunset lines mark that boundary anyway. The dataviz skill's palette validator is no longer on this machine, so these numbers come from my own OKLab calculation.
+- **Lines:** sunrise and sunset as 1.25 pt ink lines through each ring's times; solar noon as a dashed 0.75 pt line.
+- **Text from the data:** each dial's heading (the series' region heading), its place and coordinates, sunrise, sunset and daylight on 1 and 31 January, and the days with no fully dark minute. The noon note computes the mean solar noon from the places' average longitude (72.9° W: 4 h 52 min behind Greenwich, about 13:52 on a UTC−3 clock) and quotes astral's January range, 13:54 to 14:05. It doesn't quote equation-of-time minutes, because the stored times are cut to the minute.
+- **Credit:** new `places` and `sun` entries: "Places: © OpenStreetMap contributors (ODbL) …" (the coordinates are OSM trail points) and "Sun times: computed from each place's coordinates with astral 3.2 (Apache-2.0), no outside data", with the OSM fetch date.
+- **Checks:** PDF is one page with Plex embedded as TrueType; I looked at the full-resolution rings for seams.
+
+## 2026-11-13 — Perito Moreno companion, first draft
+
+### Agreed before starting
+
+- Your answers to the three design questions: add the viewpoints to the pipeline (from the cached OSM answer, no new request); make **one new Overpass request** for the lake and glacier outlines; draw stairs with **fine cross-ticks**. Size 11 × 14 in, as confirmed on 2026-10-31.
+
+### Request made (Overpass, 1 request)
+
+- **What was asked** (`osm.build_surroundings_query`): every lake and glacier (`natural=water|glacier`, ways and relations) that crosses the El Calafate search box `[-50.50, -73.08, -50.44, -72.98]`, with outlines **cut to that box** (`out body geom(box)`: points outside come back as null), plus the names and centre points of any named bays or straits in the box (for labels).
+- **First try failed:** HTTP 502 from overpass-api.de; its backend said it was "at capacity" and asked for retries with exponential backoff. The pipeline's cache retries only on 429, so I retried by hand a few minutes later, and that try succeeded. Nothing was cached from the failed try.
+- **What came back** (fetched 2026-11-13 22:32:38 UTC; OSM data as of 22:31:27 UTC; 328 KB; cached as `data/raw/osm/el_calafate_surroundings.json`):
+
+| OSM element | What it is | In the box |
+|---|---|---|
+| relation 2426420 "Lago Argentino" (`natural=water`, lake) | 309 member ways | 16 ways with points in the box (15 outer, 1 inner) |
+| relation 5944197 "Glaciar Perito Moreno" (`natural=glacier`, tidewater) | 17 member ways | 5 |
+| relation 9448622 "Campo de Hielo Patagónico Sur" (icefield) | 532 member ways | the same 5 ways as Perito Moreno |
+| way 1237776124 (`natural=water`, no name) | a small pond 3.7 km east | outside the frame |
+| relations 11224802 "Canal de los Témpanos", 11248070 "Brazo Rico" (`natural=bay`) | names and centre points only | |
+
+- **The ice front** is the two ways that belong to both the lake and the glacier: 395905358 and 818153220. The pipeline lists each outline way once with every kind it belongs to (`surroundings.outlines` in `perito_moreno.json`), splitting cut outlines at the nulls so no straight line is drawn across a gap.
+
+### Pipeline
+
+- `perito_moreno.json` gains `viewpoints` (named `tourism=viewpoint` nodes within `within_m`, 1 km, of Segundo Balcón: Primer and Segundo Balcón, Balcón norte, Balcón Inferior, Miradores 1–3; Velo De Novia, 3.7 km away across the lake, is left out), `surroundings` (search box, outlines, named bays) and `sources.surroundings_fetched_at`. Switched on by `surroundings: true` in the trail's `osm:` block.
+- Tests: one end-to-end test from trimmed real answers (`tests/fixtures/raw/osm/el_calafate.json` whole; `el_calafate_surroundings.json` with each relation cut down to the 9 member ways near the walkways) and one for gap splitting and the ice front. 36 pass.
+
+### Layout and drawing
+
+- **Scale 1:7,500** (1 km = 5.25 in), from `chooseScale()`: the largest round scale at which every walkway plus 60 m of ground on each side fits the frame (5,000 doesn't fit; the walkways are 7.94 in tall at 7,500, in a frame 8.62 in tall).
+- **Frame:** 6.85 × 8.62 in, showing 1.30 × 1.64 km of ground. The walkways sit near its right edge, so the extra width shows the water and the ice front to the west. A thin rule closes the frame, so cut outlines end on a line. The key sits in a 2 in column to the right, with the scale bar and north arrow at its foot.
+- **Lines:** walkways in the series' darkest blue `#0d366b` at 2 pt (`LINE_PT`, the marked tweak; about 5 m of ground). Stairs: 0.6 pt cross-ticks every 3.2 pt, 5.2 pt long. Shore 0.75 pt and ice front 2.25 pt, both in the ramp's 300 m blue `#70aaf0`, so the walkways read first.
+- **Labels** are placed by eye (`VIEWPOINT_LABELS`, `PATH_LABELS`), with a thin leader when a label sits more than 0.15 in from its mark. Viewpoint names are 8 pt (8.5 on Line) so the three miradores fit between the walkway and the shore. Each path name sits beside its longest OSM way. "Lago Argentino" and "Glaciar Perito Moreno" come from the relations' names and are set in open water and on the ice.
+- **No text halos.** Outlined (stroked) text came out of Chrome as Type 3 fonts, and the export's font check failed it, so labels sit in clear space instead.
+- **Credit:** a new `osmMap` entry, "Walkways, viewpoints, lake and glacier outlines: © OpenStreetMap contributors (ODbL), openstreetmap.org/copyright.", with both fetch dates. The footnotes' numbers and names (106 ways, 5.0 km, 37 stairs over 641 m, 2.0 km unnamed, the two bays, the 7 × 7 km search box) are computed from the data.
+- **Checks:** PDF is one page with Plex embedded as TrueType. Range and Line SVGs re-exported after the shared `style.js` change are byte-identical.
+
+## 2026-10-31 — Line test print, American spelling, export fixes
+
+- **Test print:** `./scripts/export.sh line testprint` → `export/line_testprint.pdf`: US Letter, one page, Grey Glacier and French Valley panels plus the color key. It uses the poster's scale (1:65,000), line weight and paper color, and has a 1 in bar to confirm it printed at 100%. If Grey doesn't hold up on paper, the light end of the ramp moves to `#9ec5f4`. Your call after printing.
+- **American spelling** across sketches, scripts, pipeline, tests, SPEC.md and `docs/data-notes.md`, including identifiers (`elevationColor`). Kept: "Grey" where it names the glacier or places, the `licence` in Open-Meteo's URL, and this dated log as written. Checked: Range SVGs are identical; Line's SVG differs only in its two "color" sentences; the credit text had nothing to change. The JSON data is unchanged apart from the date in `summary.md`.
+- **Blank second page fixed in every PDF.** Every earlier export, including the Range PDF, had an empty page 2: p5's wrapper div and the SVG are both inline, and the small gap below them spilled over a page exactly as tall as the drawing. Both are now `display: block`. `check_pdf_fonts.py` now also fails any PDF that isn't one page.
+- **Export no longer hangs.** Headless Chrome sometimes exits non-zero or hangs when launched right after another run; one run hung with no limit. `export.sh` now kills Chrome after 60 s, tries up to three times, and checks what was written rather than the exit code.
+
+## 2026-10-30 — Series size 16 × 20; Range final layout; Line round 2
+
+### Series page size
+
+- **16 × 20 in portrait for the whole series** (Range, Line, Daylight, Wind, Du Bois edition). `POSTER_W_IN` / `POSTER_H_IN` in `shared/style.js`; SPEC.md updated. Perito Moreno stays a smaller companion, proposed **11 × 14 in** (to confirm when that poster starts).
+- This closes round 5's pending choice: option 2, portrait 16 × 20. Landscape and the other sizes were rejected for the reasons in the round 5 table; `?size=` remains in the Range sketch, but the `landscape` and `portrait` export variants are gone.
+
+### Range at 16 × 20
+
+- Tight rows and atmospheric tints kept. The 1.71 in of spare height is split, 0.86 in under the header and 0.86 in above the footnotes (`blockShift`), never between rows. 1 km = 0.72 in; 1,000 m = 2.87 in; 4× stretch. Overlap: Laguna de los Tres 1.63 in, Base of the Towers 0.64 in; French Valley stops 0.13 in short of Grey's row.
+
+### Line at 16 × 20
+
+- **Map scale 1:65,000** (1 km = 0.61 in), down from 1:45,000. `chooseScale()` tries round scales largest first. Height is the limit, not width: the two tallest panels stack (4.85 + 10.03 km). It fits with `BAND_GAP` trimmed from 0.55 to 0.50 in (without that, 1:70,000); 0.05 in of height is left, split as on Range. Round scales tried: every 5,000 up to 80,000, then 90,000 and 100,000.
+- **Colour ramp widened:** `#b7d3f6` (0 m), `#70aaf0` (300), `#327fde` (600), `#1859a7` (900), `#0d366b` (1200). Darkest stop unchanged; stops evenly spaced in OKLab lightness; lightness range 0.858–0.338, was 0.717–0.338.
+- **Validator** (`--ordinal --surface #F3EEE3`): monotone lightness, adjacent gaps and single hue (spread 3°) pass. Light-end contrast **fails by design** at 1.33:1 against the 2:1 floor, because you asked for a pale end just darker than the paper. `#cde2fb` (1.14:1) was rejected as too close to the paper; `#9ec5f4` (1.55:1) was the less extreme alternative.
+- **Consequence on the poster (contrast on paper at lowest / median / highest drawn elevation):** Grey 1.40 / 1.58 / 1.99; French Valley 1.40 / 1.64 / 4.52; Base of the Towers 1.59 / 2.60 / 5.66; Laguna Torre 2.54 / 3.31 / 3.71; Laguna de los Tres 2.45 / 4.39 / 10.03. Grey stays under 2:1 everywhere, so it needs checking on a printed proof.
+- **Start and end points labelled** in the same 8.5 pt muted type as "Mirador Maestri (optional)". Sides are set per point in `BANDS`. `LINE_PT` was already 3.
+- Panels now spread across the band (gap capped at 2 in). The label's minimum width (3.3 in) keeps it to one line. Footer pinned to the bottom margin. Check sheet numbers now come from the data.
+
+## 2026-10-30 — Range poster, round 5: tight rows, fit the page to the drawing
+
+- **Tight row spacing is back; round 4's wide spacing is dropped.** You: the overlap is what makes it a range. Atmospheric tints stay. Spacing is the closest allowed (`RIDGE_CLEARANCE` 0.7 in, labels fit), with no padding.
+- **Page size is now a parameter** (`?size=WxH`). The km axis takes the full width unless the block would be too tall; then `fitPlot()` narrows it until the block fits, because at a fixed 4× stretch heights grow with the km scale. The sketch reports its layout in `data-layout`. Footnotes stay pinned to the 1.25 in bottom margin.
+- **Measured at tight spacing, 4×** (spare = height left beyond the normal 0.5 in gap above the footnotes):
+
+| Page (in) | Plot wide (of max) | 1 km | Spare height | Overlap: Tres / French Valley / Base |
+|---|---|---|---|---|
+| 24 × 18 | 10.0 (of 17.7) | 0.74 | 0; 4.72 too tall at full width | 1.70 / −0.11 / 0.68 |
+| 18 × 24 | 11.7 | 0.87 | 4.44 | 2.11 / −0.01 / 0.92 |
+| 16 × 20 | 9.7 | 0.72 | 1.71 | 1.63 / −0.13 / 0.64 |
+| 20 × 24 | 13.7 | 1.01 | 3.34 | 2.59 / 0.11 / 1.20 |
+| 24 × 30 | 17.7 | 1.31 | 7.28 | 3.55 / 0.34 / 1.75 |
+| 18 × 18 | 8.97 (of 11.7) | 0.66 | 0; 1.56 too tall at full width | 1.45 / −0.17 / 0.54 |
+| 20 × 20 | 12.65 (of 13.7) | 0.94 | 0; 0.66 too tall at full width | 2.34 / 0.04 / 1.05 |
+| 12 × 18 | 5.7 | 0.42 | 1.09 | 0.67 / −0.36 / 0.09 |
+
+- **Option 1, landscape 24 × 18:** full-width km scale doesn't fit. Fitted plot is 10.0 in, leaving a column about 7.7 × 12 in empty on the right.
+- **Option 2, portrait 16 × 20:** recommended portrait size; a 2.2 in band remains above the footnotes (1.71 spare + the 0.5 gap).
+- **Page choice pending at the time** (settled in the entry above). `range` stayed 18 × 24 until then; variants `landscape` and `portrait` export `range_24x18.*` and `range_16x20.*`. No new data added. El Chaltén trailhead to Welcome Center is 182 km (from the trail files).
+
+## 2026-10-30 — Range poster, round 4
+
+- **Atmospheric tints.** Within a region, each row further back is one step paler (`depthTint`, `DEPTH_STEP` 0.04 of OKLab lightness; hue unchanged, so tints don't drift grey). Front rows keep the region colours. Steps: Laguna de los Tres → Laguna Torre → Maestri; Base of the Towers → French Valley → Grey. Separations are OKLab 4.0, 4.0, then 4.4 to the paper. The scale note says the tint shows depth, not data. Replaces the palette's `light` entries. These are small tonal steps, so check them on the press proof.
+- **Footer pinned to the bottom margin** (1.25 in, same as the sides; lowest text baseline 22.71 in). Its height is computed before drawing.
+- **Filled by row spacing, not by scaling.** Stretch stays 4×, and the plot was already as wide as the margins and label column allow (1 km = 0.87 in), so ridges are the same size as round 3. The ~4.4 in of spare space is shared equally between same-region rows; the El Chaltén–Torres del Paine gap keeps its closest spacing. This reverses round 3's choice of overlap over filling the page, as you asked.
+- **Effect on overlap (measured from the SVG):** Laguna de los Tres into Torre's row 2.1 → 0.63 in; Base of the Towers into French Valley's row 0.9 in → none (0.56 in clear); French Valley reached Grey's baseline in round 3 → 1.49 in clear. Only one overlap remains.
+- **Correction:** the round 3 report gave Laguna de los Tres's overlap as ~1.6 in; it was ~2.1 in (pitch 2.0 in, ridge 4.1 in).
+
+## 2026-10-24 — Phase 3: Line poster, first draft
+
+- **Layout:** 18 × 24 in. Two bands with region headings: El Chaltén (Laguna de los Tres, Laguna Torre + dashed Maestri), then Torres del Paine west to east (Grey, French Valley, Base of the Towers). Panels sit side by side for comparison, not in their real positions (the footnote says so).
+- **One true map scale, 1:45,000** (1 km = 0.875 in), chosen so the three Torres del Paine trails fit side by side in the margins. North up everywhere, with a 0–2 km scale bar and a north arrow.
+- **Projection:** flat map per trail; east-west km = degrees of longitude × 111.2 × cos(the trail's middle latitude). Same Earth radius as `pipeline/geo.py`. Over a trail's ~0.1° of latitude the cosine changes by about 0.1%.
+- **Geometry:** the OSM line exactly as stitched by the pipeline (not the 25 m samples). Each piece is coloured by the smoothed elevation at its middle, read from the samples by distance along the line (haversine, as in the pipeline).
+- **Dashes:** the dash pattern restarts on every short coloured piece and looked solid, so the Maestri extension is cut into dashes along its whole length, each dash coloured by its middle elevation.
+- **Marks:** start = open ring, end = filled dot (paper halo on both). Line weight 3 pt (`LINE_PT`, the marked tweak).
+- **Facts in the footnotes are computed from the data:** El Chaltén trailheads 1.1 km apart; French Valley and Grey share the Paine Grande start.
+- `regionHeading()` and `haversineM()` moved to the shared module; Range re-exported and checked unchanged.
+
+## 2026-10-24 — Phase 3: plan and setup
+
+### Agreed before starting
+
+- Order: Line → Perito Moreno companion → Daylight → Wind → Du Bois edition, one at a time, stopping after each PNG preview.
+- **Line:** elevation by colour, one shared single-hue light-to-dark scale, printable and colorblind-safe; palette shown before the poster. **Perito Moreno:** its own small companion poster ("walkways, map only"). **Daylight:** three dials on one poster, plus a note on why solar noon is near 13:55. **Wind:** one poster with all three ERA5 cells; confirm the daily dominant direction exists before drawing a rose; log the 50 km/h threshold. **Du Bois:** Range as the base, palette read from `~/Desktop/projects/dubois-charts` (read-only), source file noted here.
+- Range is done; phase-2 merged into main.
+
+### Setup
+
+- Shared helpers moved to `sketches/shared/style.js`: `paragraph()`, `posterHeader()`, the elevation ramp, and OKLab colour helpers.
+- `scripts/export.sh <sketch> [variant|all]` replaces `export_range.sh`. Each sketch lists its outputs in `exports.txt`; the SVG size is read from the drawing.
+- Check: Range SVGs re-exported after the refactor draw exactly the same as before (identical apart from the `<svg>` size attribute's formatting).
+
+### Line poster: elevation palette
+
+- **Ramp:** blue, steps 300→700 of the dataviz skill's validated reference ramp: `#6da7ec` (0 m), `#3987e5` (300), `#256abf` (600), `#184f95` (900), `#0d366b` (1200 m). Blended in OKLab between stops. One scale for all trails.
+- **Validation** (`validate_palette.js --ordinal --surface #F3EEE3`): one hue (spread 3°), lightness steps monotone, light end 2.16:1 on the paper. Starting at step 250 failed (1.82:1, low trails would fade into the paper).
+- **Colorblind / print:** only lightness changes, so the order holds under protan, deutan and tritan simulation (Machado 2009) and in greyscale (all shown on the check sheet, `export/line_palette.png`). The 300 m stop is the most saturated colour and may sit at the edge of a print shop's CMYK range. Lightness still carries the order, but a press proof is worth asking for.
+- **Line weight tried:** 3 pt.
 
 ## 2026-10-24 — Phase 2: Range poster, round 3
 

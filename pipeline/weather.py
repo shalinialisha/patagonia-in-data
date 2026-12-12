@@ -1,7 +1,7 @@
 """Past daily weather from the Open-Meteo Historical Weather API.
 
 This is reanalysis data (a model's best reconstruction of past weather on a
-grid several kilometres wide), so it shows regional climate patterns, not
+grid several kilometers wide), so it shows regional climate patterns, not
 what any one trail felt like on any one day. We pin one model (ERA5) for
 every year so the series is consistent; see docs/decisions.md.
 """

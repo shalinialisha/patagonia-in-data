@@ -49,7 +49,7 @@ def _profiled_segment(
         "start_snap_m": round(found["start_snap_m"], 1),
         "end_snap_m": round(found["end_snap_m"], 1),
         "line": [[round(lat, 7), round(lon, 7)] for lat, lon in line],
-        # [lat, lon, metres from start, elevation m, smoothed elevation m]
+        # [lat, lon, meters from start, elevation m, smoothed elevation m]
         "samples": [
             [round(lat, 6), round(lon, 6), round(d, 1), h, round(sm, 1)]
             for (lat, lon, d), h, sm in zip(samples, heights, smoothed)
@@ -81,7 +81,8 @@ def build_trail(trail: dict[str, Any], region: dict[str, Any], settings: dict[st
 
     if not trail["profile"]:
         # Map-only piece: every walkway near the given point, no elevation.
-        ways = osm.ways_near(elements, tuple(cfg["within_m_of"]), cfg["within_m"])
+        center = tuple(cfg["within_m_of"])
+        ways = osm.ways_near(elements, center, cfg["within_m"])
         tags = {e["id"]: e.get("tags", {}) for e in elements if e["type"] == "way"}
         out["ways"] = [
             {
@@ -93,6 +94,19 @@ def build_trail(trail: dict[str, Any], region: dict[str, Any], settings: dict[st
             for wid, pts in sorted(ways.items())
         ]
         out["total_way_km"] = round(sum(line_length_m(p) for p in ways.values()) / 1000, 3)
+        # Viewpoints come from the same cached answer as the walkways.
+        out["viewpoints"] = osm.viewpoints_near(elements, center, cfg["within_m"])
+        if cfg.get("surroundings"):
+            # Lake and glacier outlines: a second, small query, cut to the
+            # region's search box.
+            around = osm.fetch_surroundings(trail["region"], region["search_area"])
+            around_elements = around["response"]["elements"]
+            out["surroundings"] = {
+                "search_area": region["search_area"],
+                "outlines": osm.surface_outlines(around_elements),
+                "named_waters": osm.named_waters(around_elements),
+            }
+            out["sources"]["surroundings_fetched_at"] = around["fetched_at"]
         return out
 
     main = _profiled_segment(
@@ -178,12 +192,18 @@ def build_daylight(config: dict[str, Any]) -> dict[str, Any]:
     for rid, region in config["regions"].items():
         trail = next(t for t in config["trails"] if t["region"] == rid)
         lat, lon = trail["osm"]["start"] if "start" in trail["osm"] else trail["osm"]["within_m_of"]
+        tz = region["timezone"]
+        days = [daylight.day(lat, lon, d, tz) for d in daylight.date_range(s["start"], s["end"])]
+        # Each day on a 24-hour clock; the first one needs the evening before.
+        before = daylight.day(lat, lon, s["start"] - dt.timedelta(days=1), tz)
+        for prev, today in zip([before, *days], days):
+            today["clock"] = daylight.clock_day(prev, today)
         out["regions"][rid] = {
             "name": region["name"],
             "point": [lat, lon],
             "point_from": f"{trail['id']} start",
-            "timezone": region["timezone"],
-            "days": [daylight.day(lat, lon, d, region["timezone"]) for d in daylight.date_range(s["start"], s["end"])],
+            "timezone": tz,
+            "days": days,
         }
     return out
 

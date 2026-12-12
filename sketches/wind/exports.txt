@@ -1,0 +1,2 @@
+# variant  output-name  page        query  (first line = default)
+poster     wind         index.html

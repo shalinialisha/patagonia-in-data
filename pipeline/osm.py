@@ -58,6 +58,38 @@ def fetch_region(region_id: str, search_area: list[float]) -> dict[str, Any]:
     )
 
 
+def build_surroundings_query(search_area: list[float]) -> str:
+    """Overpass QL for the water and ice around a map-only piece.
+
+    search_area is [south, west, north, east]. Outlines are cut to that box
+    (`out geom(box)`), so a lake hundreds of km around costs only the few km
+    we draw.
+    """
+    box = ",".join(str(v) for v in search_area)
+    return f"""[out:json][timeout:120];
+// 1. Lakes and glaciers that cross the box, with their outlines cut to it:
+//    points outside the box come back as null.
+(
+  way["natural"~"^(water|glacier)$"]({box});
+  relation["natural"~"^(water|glacier)$"]({box});
+);
+out body geom({box});
+// 2. Named arms and channels of the lake, for labels.
+nwr["natural"~"^(bay|strait)$"]["name"]({box});
+out tags center;
+"""
+
+
+def fetch_surroundings(region_id: str, search_area: list[float]) -> dict[str, Any]:
+    """Fetch (or load from cache) the water and ice outlines for one region."""
+    return cached_request(
+        f"osm/{region_id}_surroundings",
+        "POST",
+        OVERPASS_URL,
+        data={"data": build_surroundings_query(search_area)},
+    )
+
+
 # --- picking ways ---------------------------------------------------------
 
 
@@ -105,14 +137,110 @@ def candidate_ways(elements: list[dict[str, Any]], osm: dict[str, Any]) -> dict[
 
 
 def ways_near(
-    elements: list[dict[str, Any]], centre: LatLon, radius_m: float
+    elements: list[dict[str, Any]], center: LatLon, radius_m: float
 ) -> dict[int, list[LatLon]]:
-    """Footpath ways with at least one point within `radius_m` of `centre`."""
+    """Footpath ways with at least one point within `radius_m` of `center`."""
     return {
         wid: pts
         for wid, pts in footpath_ways(elements).items()
-        if any(haversine_m(*centre, *p) <= radius_m for p in pts)
+        if any(haversine_m(*center, *p) <= radius_m for p in pts)
     }
+
+
+def viewpoints_near(
+    elements: list[dict[str, Any]], center: LatLon, radius_m: float
+) -> list[dict[str, Any]]:
+    """Named viewpoints (OSM tourism=viewpoint nodes) within `radius_m` of `center`."""
+    return [
+        {"id": e["id"], "name": e["tags"]["name"], "lat": round(e["lat"], 7), "lon": round(e["lon"], 7)}
+        for e in sorted(elements, key=lambda e: e["id"])
+        if e["type"] == "node"
+        and e.get("tags", {}).get("tourism") == "viewpoint"
+        and e["tags"].get("name")
+        and haversine_m(*center, e["lat"], e["lon"]) <= radius_m
+    ]
+
+
+# --- water and ice around a map-only piece ----------------------------------
+
+SURFACE_TYPES = ("water", "glacier")
+
+
+def _runs(geometry: list[dict[str, float] | None]) -> list[list[LatLon]]:
+    """Split an outline that Overpass cut to a box into its unbroken pieces.
+
+    Points outside the box come back as null, except the first one outside
+    at each end of a piece, which keeps the cut segment whole. Joining
+    across the nulls would draw straight lines where the outline never
+    goes, so each run of real points is its own line.
+    """
+    runs: list[list[LatLon]] = []
+    run: list[LatLon] = []
+    for p in geometry:
+        if p:
+            run.append((p["lat"], p["lon"]))
+            continue
+        if len(run) >= 2:
+            runs.append(run)
+        run = []
+    if len(run) >= 2:
+        runs.append(run)
+    return runs
+
+
+def surface_outlines(elements: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Every lake and glacier outline in a surroundings answer, one entry per way.
+
+    Lakes and glaciers are usually relations made of many ways. A way can
+    belong to a lake and a glacier at once: that's where the ice meets the
+    water (the ice front). It's listed once, with both kinds.
+    """
+    by_way: dict[int, dict[str, Any]] = {}
+
+    def add(way_id: int, geometry: list[dict[str, float] | None] | None, tags: dict[str, str]) -> None:
+        entry = by_way.setdefault(way_id, {"natural": set(), "names": set(), "runs": _runs(geometry or [])})
+        entry["natural"].add(tags["natural"])
+        if tags.get("name"):
+            entry["names"].add(tags["name"])
+
+    for e in elements:
+        tags = e.get("tags", {})
+        if tags.get("natural") not in SURFACE_TYPES:
+            continue
+        if e["type"] == "way":
+            add(e["id"], e.get("geometry"), tags)
+        elif e["type"] == "relation":
+            for m in e.get("members", []):
+                if m["type"] == "way":
+                    add(m["ref"], m.get("geometry"), tags)
+    return [
+        {
+            "way": wid,
+            "natural": sorted(entry["natural"]),
+            "names": sorted(entry["names"]),
+            "lines": [[[round(lat, 7), round(lon, 7)] for lat, lon in run] for run in entry["runs"]],
+        }
+        for wid, entry in sorted(by_way.items())
+        if entry["runs"]
+    ]
+
+
+def named_waters(elements: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Names of the lake's arms and channels (OSM natural=bay or strait), at their centre."""
+    out = []
+    for e in elements:
+        tags = e.get("tags", {})
+        if tags.get("natural") not in ("bay", "strait") or not tags.get("name"):
+            continue
+        c = e.get("center") or {"lat": e["lat"], "lon": e["lon"]}
+        out.append({
+            "osm": f"{e['type']}/{e['id']}",
+            "name": tags["name"],
+            "natural": tags["natural"],
+            "lat": round(c["lat"], 7),
+            "lon": round(c["lon"], 7),
+        })
+    return sorted(out, key=lambda w: w["osm"])
 
 
 # --- network and shortest path --------------------------------------------
@@ -124,7 +252,7 @@ def _key(p: LatLon) -> LatLon:
 
 
 def build_graph(ways: dict[int, list[LatLon]]) -> Graph:
-    """Join ways into a network: points are stops, segments are edges in metres."""
+    """Join ways into a network: points are stops, segments are edges in meters."""
     graph: Graph = {}
     for pts in ways.values():
         for a, b in zip(pts, pts[1:]):

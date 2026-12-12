@@ -1,26 +1,30 @@
 // Range poster: every hike's elevation profile stacked like a mountain range.
 //
 // Big idea: two SCALES turn real-world units into paper.
-//   - Across: kilometres along the trail -> pixels (same for every row, so
+//   - Across: kilometers along the trail -> pixels (same for every row, so
 //     a longer hike really is a longer line).
-//   - Up: metres of elevation -> pixels (also the same for every row).
+//   - Up: meters of elevation -> pixels (also the same for every row).
 // Each row has its own baseline at sea level (0 m); a profile is drawn
 // upward from it. p5's y axis points DOWN, so "higher" means a smaller y:
 // y = baseline - height_in_pixels.
 //
 // Rows are drawn BACK TO FRONT, like a painter: the top row first, then
-// each row below it on top. Every ridge is filled with a solid colour, so
+// each row below it on top. Every ridge is filled with a solid color, so
 // a nearer (lower) ridge that rises into the row above hides what's behind.
+// Within a region, rows further back are paler, as distant hills are; that
+// keeps same-colored ridges apart. The paleness shows depth, not data.
 //
 // Data: data/processed/trails/<id>.json from the Python pipeline. Each
-// sample is [lat, lon, metres from start, raw elevation m, smoothed m].
+// sample is [lat, lon, meters from start, raw elevation m, smoothed m].
 // We draw the smoothed column, and every number printed on the poster
 // describes that drawn line (start and end are the same in both columns).
 //
-// Colours: open index.html?colors=tint or index.html?colors=ink.
+// Colors: open index.html?colors=tint, ?colors=ink or ?colors=dubois (the
+// Du Bois edition, in the palette of W.E.B. Du Bois's 1900 data portraits).
+// Page size: add &size=WIDTHxHEIGHT in inches, e.g. ?colors=tint&size=16x20.
 
 // ✏️ TRY THIS: how much taller than "true scale" the heights are drawn.
-// 1 = a metre up is as long as a metre across (the hikes look almost flat).
+// 1 = a meter up is as long as a meter across (the hikes look almost flat).
 // Bigger numbers make taller ridges; the rows space themselves so no
 // ridgeline is ever hidden (see rowBaselines).
 // The poster's scale note and scale bar update themselves.
@@ -39,28 +43,51 @@ const ROWS = [
   { id: "base_de_las_torres", route: "Welcome Center → Mirador Base Torres" },
 ];
 
-const MODE = new URLSearchParams(location.search).get("colors") === "ink" ? "ink" : "tint";
+const QUERY = new URLSearchParams(location.search);
+const MODE = ["ink", "dubois"].includes(QUERY.get("colors")) ? QUERY.get("colors") : "tint";
+// The Du Bois edition repaints everything, header and footnotes included,
+// with the Du Bois palette (DUBOIS in shared/style.js).
+if (MODE === "dubois") {
+  Object.assign(PALETTE, { paper: DUBOIS.paper, ink: DUBOIS.ink, muted: DUBOIS.muted, faint: DUBOIS.faint });
+}
+// Du Bois fills by depth, front row first: crimson, then gold, then tan.
+// Like the tints, they show depth, not data.
+const DUBOIS_DEPTH = [DUBOIS.crimson, DUBOIS.gold, DUBOIS.tan];
+
+// The page size in inches. The drawing is laid out to fit whatever this is.
+const [PAGE_W, PAGE_H] = (QUERY.get("size") || `${POSTER_W_IN}x${POSTER_H_IN}`).split("x").map(Number);
+// Tell the browser's print engine the same size, for the PDF export.
+document.head.insertAdjacentHTML("beforeend", `<style>@page { size: ${PAGE_W}in ${PAGE_H}in; margin: 0; }</style>`);
 
 // --- Layout, in inches (see inch() in shared/style.js) -------------------
 const MARGIN = 1.25; // left and right page margin
 const LABEL_COL = 3.25; // width of the text column left of the profiles
 const LABEL_W = 3.0; // text in that column wraps to this width
 const PLOT_X0 = MARGIN + LABEL_COL; // where 0 km sits
-const PLOT_X1 = POSTER_W_IN - MARGIN - 0.55; // right edge of the plot (scale bar beyond)
+const SCALE_STRIP = 0.55; // room right of the plot for the scale bar
 const AXIS_KM = 13.5; // the axis runs 0..13.5 km (longest hike is 13.45 km)
 const PLOT_TOP = 3.1; // highest point any ridge (or its label) may reach
-// Rows sit as close as they can while every ridgeline behind stays in view:
-// a nearer ridge must stay at least this far below any ridge behind it,
-// which leaves room for the high-point labels too.
+// A nearer ridge must stay at least this far below any ridge behind it, so
+// every ridgeline stays in view and the high-point labels have room.
 const RIDGE_CLEARANCE = 0.7;
 const LABEL_GAP = 0.3; // space between one row's label block and the next
-const TEXT_W = POSTER_W_IN - 2 * MARGIN; // full text width, margin to margin
-const NOTE_W = 7.0; // each footnote column
-const NOTE_GAP = TEXT_W - 2 * NOTE_W; // space between the two columns
+const BOTTOM_MARGIN = 1.25; // the credit line ends here, same as the side margins
+const MAX_PLOT_W = PAGE_W - 2 * MARGIN - LABEL_COL - SCALE_STRIP; // widest the margins allow
+const FOOTER_GAP = 0.5; // between the scale note and the footnotes
+const AXIS_GAP = 0.3; // between the front row's baseline and the km axis
+const TEXT_W = PAGE_W - 2 * MARGIN; // full text width, margin to margin
+const NOTE_GAP = 1.5; // space between the two footnote columns
+const NOTE_W = (TEXT_W - NOTE_GAP) / 2; // each footnote column
 
 // The scales. Everything else is measured with these two functions.
-const PX_PER_KM = inch(PLOT_X1 - PLOT_X0) / AXIS_KM;
-const PX_PER_M = (PX_PER_KM / 1000) * VERTICAL_STRETCH;
+// fitPlot() sets them once the trail data has loaded.
+let plotW = MAX_PLOT_W; // width of the km axis on paper, in inches
+let PX_PER_KM, PX_PER_M;
+function setPlotWidth(widthIn) {
+  plotW = widthIn;
+  PX_PER_KM = inch(plotW) / AXIS_KM;
+  PX_PER_M = (PX_PER_KM / 1000) * VERTICAL_STRETCH;
+}
 function xKm(km) {
   return inch(PLOT_X0) + km * PX_PER_KM;
 }
@@ -79,11 +106,13 @@ function preload() {
 
 function setup() {
   // SVG renderer (p5.js-svg): every shape becomes a vector element.
-  createCanvas(inch(POSTER_W_IN), inch(POSTER_H_IN), SVG);
+  createCanvas(inch(PAGE_W), inch(PAGE_H), SVG);
   noLoop();
+  fitPlot();
   // Draw only once the fonts are in, then tell the export script we're done.
   loadPosterFonts().then(() => {
     drawPoster();
+    document.body.dataset.layout = JSON.stringify(layoutReport());
     document.body.dataset.done = "1";
   });
 }
@@ -98,44 +127,99 @@ function drawPoster() {
   const lastBase = baselines[baselines.length - 1];
 
   drawHeader();
-  drawKmGrid(inch(PLOT_TOP), lastBase);
+  drawKmGrid(inch(PLOT_TOP) + blockShift, lastBase);
 
   // Back to front: each row paints over the rows drawn before it.
   ROWS.forEach((row, i) => {
     const t = trails[row.id];
-    drawProfile(t, baselines[i]);
+    drawProfile(t, baselines[i], rowsBehindFront(i));
     const labelTop = drawRowLabel(t, row.route, baselines[i]);
     if (isFirstOfRegion(i)) drawRegionHeader(t, labelTop - inch(0.35));
   });
 
   drawScaleBar(lastBase);
-  const axisBottom = drawKmAxis(lastBase + inch(0.3));
-  // The footnotes follow straight after the range; the rest is bottom margin.
-  drawFooter(axisBottom + inch(0.5));
+  drawKmAxis(lastBase + inch(AXIS_GAP));
+  drawFooter(footerTop());
 }
 
-// Where each row's baseline goes, worked out from the data.
-// The back row sits just low enough for its tallest point to clear
-// PLOT_TOP. Each nearer row then moves down only as far as it must:
-//   - its ridge stays RIDGE_CLEARANCE below every ridge behind it, so no
-//     line is hidden (only fills are), and
+// The km axis is as wide as the margins allow, unless that makes the block
+// too tall for the page. Heights grow with the km scale (the stretch is fixed),
+// so then we narrow the plot until the block just fits above the footnotes.
+function fitPlot() {
+  blockShift = 0;
+  setPlotWidth(MAX_PLOT_W);
+  overflowAtFullWidth = -roomLeft();
+  if (roomLeft() >= 0) {
+    // Spare height never goes between rows: half opens up under the header,
+    // half stays above the footnotes.
+    blockShift = roomLeft() / 2;
+    return;
+  }
+  let lo = 1;
+  let hi = MAX_PLOT_W;
+  for (let i = 0; i < 40; i++) {
+    setPlotWidth((lo + hi) / 2);
+    if (roomLeft() >= 0) lo = plotW;
+    else hi = plotW;
+  }
+  setPlotWidth(lo);
+}
+let overflowAtFullWidth = 0; // pixels the block would run over at full width
+let blockShift = 0; // pixels the whole block moves down from PLOT_TOP
+
+// Pixels to spare between the scale note and the footnote gap (negative = too tall).
+function roomLeft() {
+  const b = rowBaselines();
+  return footerTop() - inch(FOOTER_GAP) - axisBlockHeight() - b[b.length - 1];
+}
+
+// What the layout came to, in inches, for comparing page sizes.
+function layoutReport() {
+  const b = rowBaselines();
+  const r2 = (v) => Math.round(v * 100) / 100;
+  return {
+    page: `${PAGE_W}x${PAGE_H}`,
+    plot_in: r2(plotW),
+    max_plot_in: r2(MAX_PLOT_W),
+    in_per_km: r2(PX_PER_KM / PPI),
+    in_per_1000m: r2(up(1000) / PPI),
+    block_top_to_scale_note_in: r2((b[b.length - 1] + axisBlockHeight()) / PPI - PLOT_TOP),
+    overflow_at_full_width_in: r2(Math.max(0, overflowAtFullWidth) / PPI),
+    spare_height_in: r2((roomLeft() + blockShift) / PPI),
+    block_shift_in: r2(blockShift / PPI),
+    pitches_in: b.slice(1).map((y, i) => r2((y - b[i]) / PPI)),
+    overlap_in: b.slice(1).map((y, i) => r2((up(maxSmoothed(trails[ROWS[i + 1].id])) - (y - b[i])) / PPI)),
+  };
+}
+
+// Where each row's baseline goes, worked out from the data. The back row sits
+// just low enough for its tallest point to clear PLOT_TOP, and each nearer row
+// moves down only as far as it must:
+//   - its ridge stays RIDGE_CLEARANCE below every ridge behind it, so no line
+//     is hidden (only fills are), and
 //   - its label block (and region heading) fits under the row above's label.
 function rowBaselines() {
   const out = [];
   ROWS.forEach((row, i) => {
     const t = trails[row.id];
     if (i === 0) {
-      out.push(inch(PLOT_TOP) + up(maxSmoothed(t)) + inch(LABEL_GAP));
+      out.push(inch(PLOT_TOP) + blockShift + up(maxSmoothed(t)) + inch(LABEL_GAP));
       return;
     }
     let base = out[i - 1] + labelHeight(t, row.route) + inch(LABEL_GAP);
-    if (isFirstOfRegion(i)) base += headingHeight() + inch(0.35);
+    if (isFirstOfRegion(i)) base += regionHeadingHeight() + inch(0.35);
     for (let j = 0; j < i; j++) {
       base = Math.max(base, out[j] + maxRise(t, trails[ROWS[j].id]) + inch(RIDGE_CLEARANCE));
     }
     out.push(base);
   });
   return out;
+}
+
+// How many rows of the same region sit in front of row i (0 = the front row
+// of its region). Further back means paler; see depthTint in shared/style.js.
+function rowsBehindFront(i) {
+  return ROWS.filter((row, k) => k > i && trails[row.id].region === trails[ROWS[i].id].region).length;
 }
 
 function isFirstOfRegion(i) {
@@ -178,68 +262,22 @@ function maxRise(front, back) {
   return Math.max(rise, 0);
 }
 
-// --- Text helpers -----------------------------------------------------------
-// Lines of a paragraph go DOWN from y (y is the first line's top) and wrap
-// to a fixed width in inches. Returns the y just below the last line.
-function paragraph(s, x, y, widthIn, sizePt, leading = 1.4) {
-  textSize(pt(sizePt));
-  textAlign(LEFT, BASELINE);
-  const lead = pt(sizePt) * leading;
-  const lines = wrapToWidth(s, widthIn, sizePt);
-  lines.forEach((l, i) => text(l, x, y + pt(sizePt) + i * lead));
-  return y + lines.length * lead;
-}
-
 // --- Header -----------------------------------------------------------------
 function drawHeader() {
-  noStroke();
-  fill(PALETTE.muted);
-  textStyle(NORMAL);
-  textSize(pt(11));
-  textAlign(LEFT, BASELINE);
-  text("PATAGONIA IN DATA", inch(MARGIN), inch(1.0));
-
-  fill(PALETTE.ink);
-  textStyle(BOLD);
-  textSize(pt(54));
-  text("Five trails, one scale", inch(MARGIN), inch(1.75));
-
-  fill(PALETTE.muted);
-  textStyle(NORMAL);
-  paragraph(
+  posterHeader(
+    MARGIN,
+    "Five trails, one scale",
     "Elevation profiles of five day hikes for January 2027, each drawn one-way from trailhead (left) " +
-      "to viewpoint, all at the same scale so their lengths and heights compare.",
-    inch(MARGIN),
-    inch(1.95),
+      "to viewpoint, all at the same scale so their lengths and heights compare." +
+      (MODE === "dubois"
+        ? " Du Bois edition: in the colors of W.E.B. Du Bois's data portraits for the 1900 Paris Exposition."
+        : ""),
     12.5,
-    14,
   );
 }
 
-// Region heading: a rule, the region name, then park and country (no
-// measuring). Both colour versions use it.
-const HEADING_NAME_PT = 16;
-function headingHeight() {
-  return pt(10) * 1.5 + pt(HEADING_NAME_PT) + pt(8);
-}
-
 function drawRegionHeader(t, bottom) {
-  const nameSize = HEADING_NAME_PT;
-  noStroke();
-  textAlign(LEFT, BASELINE);
-  fill(PALETTE.muted);
-  textStyle(NORMAL);
-  textSize(pt(10));
-  text(`${t.park}, ${t.country}`, inch(MARGIN), bottom);
-  fill(PALETTE.ink);
-  textStyle(BOLD);
-  textSize(pt(nameSize));
-  text(t.region_name.toUpperCase(), inch(MARGIN), bottom - pt(10) * 1.5);
-  stroke(PALETTE.ink);
-  strokeWeight(1);
-  const ruleY = bottom - headingHeight();
-  line(inch(MARGIN), ruleY, inch(MARGIN + LABEL_W), ruleY);
-  textStyle(NORMAL);
+  regionHeading(t, inch(MARGIN), bottom, LABEL_W);
 }
 
 // --- Grid, scale bar and axis -------------------------------------------------
@@ -286,32 +324,51 @@ function drawKmAxis(y) {
     noStroke();
     text(km, xKm(km), y + pt(6));
   }
-  // The exaggeration, stated in numbers worked out from the scales.
-  const inPerKm = PX_PER_KM / PPI;
-  const inPer1000m = up(1000) / PPI;
   fill(PALETTE.ink);
   paragraph("km from trailhead, one-way", xKm(0), y + pt(20), 6, 10);
   fill(PALETTE.muted);
-  return paragraph(
+  paragraph(scaleNote(), xKm(0), y + pt(SCALE_NOTE_TOP_PT), plotW, SCALE_NOTE_PT);
+}
+
+// The exaggeration, stated in numbers worked out from the scales.
+const SCALE_NOTE_TOP_PT = 36; // below the axis line
+const SCALE_NOTE_PT = 9;
+function scaleNote() {
+  const inPerKm = PX_PER_KM / PPI;
+  const inPer1000m = up(1000) / PPI;
+  const depth = {
+    ink: "",
+    tint: " Paler ridges are further back; the tint shows depth, not data.",
+    dubois: " Front to back, ridges are crimson, gold, then tan; the colors show depth, not data.",
+  }[MODE];
+  return (
     `Same scales in every row: 1 km across = ${inPerKm.toFixed(2)} in; 1,000 m up = ${inPer1000m.toFixed(2)} in, ` +
-      `so heights are drawn ${VERTICAL_STRETCH}× the horizontal scale. Each baseline is sea level; ` +
-      "nearer (lower) ridges hide the ones behind.",
-    xKm(0),
-    y + pt(36),
-    PLOT_X1 - PLOT_X0,
-    9,
+    `so heights are drawn ${VERTICAL_STRETCH}× the horizontal scale. Each baseline is sea level; ` +
+    `nearer (lower) ridges hide the ones behind.${depth}`
   );
 }
 
+// From the front row's baseline to the end of the scale note, in pixels.
+function axisBlockHeight() {
+  const lines = wrapToWidth(scaleNote(), plotW, SCALE_NOTE_PT).length;
+  return inch(AXIS_GAP) + pt(SCALE_NOTE_TOP_PT) + lines * pt(SCALE_NOTE_PT) * 1.4;
+}
+
 // --- One profile ----------------------------------------------------------------
-function drawProfile(t, base) {
-  const colours = PALETTE.regions[t.region];
-  const mainFill = MODE === "ink" ? PALETTE.paper : colours.fill;
-  const extFill = MODE === "ink" ? PALETTE.inkLight : colours.light;
+function drawProfile(t, base, rowsBack) {
+  const regionFill = PALETTE.regions[t.region].fill;
+  const fills = {
+    ink: [PALETTE.paper, PALETTE.inkLight],
+    tint: [depthTint(regionFill, rowsBack), depthTint(regionFill, rowsBack + 1)],
+    dubois: [DUBOIS_DEPTH[rowsBack], DUBOIS_DEPTH[rowsBack + 1]],
+  }[MODE];
+  const needed = (t.extensions || []).length ? fills : fills.slice(0, 1);
+  if (needed.some((f) => !f)) throw new Error(`${t.id}: no ${MODE} fill ${rowsBack} rows back`);
+  const [mainFill, extFill] = fills;
 
   // 1. Solid fills first: the main ridge, then any optional extension
   //    (Laguna Torre -> Mirador Maestri), which starts where the main
-  //    trail ends and is filled with a lighter tint of the same colour.
+  //    trail ends and is filled with a lighter tint of the same color.
   ridge(t.samples, base, mainFill, null, 0);
   for (const ext of t.extensions || []) ridge(ext.samples, base, extFill, null, t.length_km);
 
@@ -341,21 +398,21 @@ function drawProfile(t, base) {
 
 // Draw a profile as a closed filled shape and/or an open line.
 // offsetKm shifts it right (for an extension that starts mid-axis).
-function ridge(samples, base, fillColour, strokeColour, offsetKm) {
+function ridge(samples, base, fillColor, strokeColor, offsetKm) {
   const x = (s) => xKm(offsetKm + s[2] / 1000);
   const y = (s) => base - up(s[4]); // s[4] = smoothed elevation
-  if (fillColour) {
+  if (fillColor) {
     noStroke();
-    fill(fillColour);
+    fill(fillColor);
     beginShape();
     vertex(x(samples[0]), base);
     for (const s of samples) vertex(x(s), y(s));
     vertex(x(samples[samples.length - 1]), base);
     endShape(CLOSE);
   }
-  if (strokeColour) {
+  if (strokeColor) {
     noFill();
-    stroke(strokeColour);
+    stroke(strokeColor);
     strokeWeight(1.6);
     strokeJoin(ROUND);
     beginShape();
@@ -364,7 +421,7 @@ function ridge(samples, base, fillColour, strokeColour, offsetKm) {
   }
 }
 
-// A dot at the top of the drawn (smoothed) line, labelled with that height,
+// A dot at the top of the drawn (smoothed) line, labeled with that height,
 // so the number and the line always agree.
 function markHighPoint(seg, base, offsetKm) {
   const s = seg.samples[seg.stats.max_smoothed_index];
@@ -384,7 +441,7 @@ const NAME_PT = 20;
 function labelLines(t, route) {
   const st = t.stats;
   const lines = [
-    { s: route, size: 10, colour: PALETTE.muted },
+    { s: route, size: 10, color: PALETTE.muted },
     { s: `${fmtKm(t.length_km)} km one-way · ${fmtKm(t.round_trip_km)} km round trip`, size: 10 },
     {
       s: `Start ${Math.round(st.start_m)} m · High ${Math.round(st.max_smoothed_m)} m · Net ${signed(st.net_m)} m`,
@@ -396,7 +453,7 @@ function labelLines(t, route) {
     lines.push({
       s: `Dashed: on to ${ext.name.replace(" (optional)", "")}, ${fmtKm(total)} km one-way, high ${Math.round(ext.stats.max_smoothed_m)} m`,
       size: 9,
-      colour: PALETTE.muted,
+      color: PALETTE.muted,
     });
   }
   return lines;
@@ -419,7 +476,7 @@ function drawRowLabel(t, route, base) {
   textStyle(NORMAL);
   for (let i = lines.length - 1; i >= 0; i--) {
     const l = lines[i];
-    fill(l.colour || PALETTE.ink);
+    fill(l.color || PALETTE.ink);
     textSize(pt(l.size));
     const wrapped = wrapToWidth(l.s, LABEL_W, l.size);
     const lead = pt(l.size) * 1.4;
@@ -443,7 +500,20 @@ function signed(m) {
 }
 
 // --- Footer: notes on the data, then the credit line ----------------------------------
-function drawFooter(top) {
+// Pinned to the bottom margin, so its height is worked out before drawing.
+const NOTE_PT = 8.5;
+const CREDIT_PT = 7.5;
+const CREDIT_GAP = 0.35; // between the footnotes and the credit line
+
+function footerTop() {
+  const { notes, credit } = footerText();
+  const noteLines = Math.max(...notes.map((n) => wrapToWidth(n, NOTE_W, NOTE_PT).length));
+  const creditLines = wrapToWidth(credit, TEXT_W, CREDIT_PT).length;
+  const height = noteLines * pt(NOTE_PT) * 1.4 + inch(CREDIT_GAP) + creditLines * pt(CREDIT_PT) * 1.4;
+  return inch(PAGE_H - BOTTOM_MARGIN) - height;
+}
+
+function footerText() {
   const all = ROWS.map((r) => trails[r.id]);
 
   // Published distances, grouped by where they come from (APN, CONAF).
@@ -490,14 +560,6 @@ function drawFooter(top) {
       "than on the trail.",
   ];
 
-  noStroke();
-  fill(PALETTE.muted);
-  textStyle(NORMAL);
-  const notesBottom = Math.max(
-    paragraph(notes[0], inch(MARGIN), top, NOTE_W, 8.5),
-    paragraph(notes[1], inch(MARGIN + NOTE_W + NOTE_GAP), top, NOTE_W, 8.5),
-  );
-
   // Fetch dates come from the data files, never typed in by hand.
   const dates = new Set();
   for (const t of all) {
@@ -506,12 +568,18 @@ function drawFooter(top) {
       for (const d of seg.elevation_fetched_at) dates.add(d.slice(0, 10));
     }
   }
-  fill(PALETTE.ink);
-  paragraph(
-    creditLine(["osm", "elevation"], [...dates].sort().join(", ")),
-    inch(MARGIN),
-    notesBottom + inch(0.35),
-    TEXT_W,
-    7.5,
+  return { notes, credit: creditLine(["osm", "elevation"], [...dates].sort().join(", ")) };
+}
+
+function drawFooter(top) {
+  const { notes, credit } = footerText();
+  noStroke();
+  fill(PALETTE.muted);
+  textStyle(NORMAL);
+  const notesBottom = Math.max(
+    paragraph(notes[0], inch(MARGIN), top, NOTE_W, NOTE_PT),
+    paragraph(notes[1], inch(MARGIN + NOTE_W + NOTE_GAP), top, NOTE_W, NOTE_PT),
   );
+  fill(PALETTE.ink);
+  paragraph(credit, inch(MARGIN), notesBottom + inch(CREDIT_GAP), TEXT_W, CREDIT_PT);
 }
