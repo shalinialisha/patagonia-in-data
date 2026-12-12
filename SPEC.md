@@ -93,7 +93,7 @@ Stack: Python 3.12 with `uv` (`httpx`, `pyyaml`; dev: `pytest`; propose the rest
 
 - **Start of each session:** read SPEC.md and `docs/decisions.md`; summarize; propose the plan for the phase; wait for my OK.
 - **Small steps.** Test after each change; commit at each green checkpoint. Never push unless I explicitly say so.
-- **Be polite to free APIs:** cache everything, few requests, User-Agent `patagonia-in-data/0.1 (personal art project)` (add the repo URL later; no email).
+- **Be polite to free APIs:** cache everything, few requests, User-Agent `patagonia-in-data/0.1 (personal art project; https://github.com/shalinialisha/patagonia-in-data)` (no email).
 - **Show the picture.** Render a PNG and show me before calling any visual step done.
 - **Never invent data.** No made-up trail lines, distances, elevations or weather.
 - **Teach as you go.** Explain the p5.js and drawing ideas (coordinate systems, scales, map projection for small areas, resampling, print resolution) so I can make the next poster myself. Leave one small, clearly marked tweak in each sketch for me to try.

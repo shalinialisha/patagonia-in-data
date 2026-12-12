@@ -5,9 +5,17 @@ Context, decision, alternatives, why. Newest first.
 ## Open questions
 
 - **Du Bois edition:** lettering it in capitals with a centered title, as Du Bois's plates are, is dropped for now at your request (2026-11-14). The draft keeps the series' Plex type and left-aligned header.
-- **Phase 3:** every poster in the set is approved as drawn (entry below). You chose more rounds of changes before merging `phase-3` into main (2026-11-14), so the merge waits for you to say the rounds are done. On 2026-12-11 you left the merge unticked; `phase-4` branches from `phase-3`.
 - **Daylight with real dates:** waits for the itinerary. Layout chosen (2026-12-11): only my days in each place, one ring per day, as SPEC §3 says. Until then the poster keeps its marked placeholder January.
 - **Recording dry run:** waits for a test walk with the app you'll use on the trail (`docs/recording.md`).
+
+## 2026-12-11 — Published on GitHub
+
+- **Repository:** [github.com/shalinialisha/patagonia-in-data](https://github.com/shalinialisha/patagonia-in-data), public; GitHub Pages is free only for public repositories.
+- **Merged** `phase-3` and `phase-4` into `main` (your answer, 2026-12-11), so `main` has every poster and the portfolio page. Only `main` is pushed; the phase branches stay on this Mac.
+- **Site:** GitHub Pages from `main`, `/` (root), at [shalinialisha.github.io/patagonia-in-data](https://shalinialisha.github.io/patagonia-in-data/). The whole repository is the site because the portfolio page loads fonts from `sketches/shared/` and the sketches load `data/processed/`. A front page (`index.html`) forwards to `portfolio/`, and `.nojekyll` skips GitHub's Jekyll step, since the site is plain files.
+- **Commits** are attributed to your GitHub account through its no-reply address (`123770923+shalinialisha@users.noreply.github.com`), so no personal email appears. The history was rewritten once before the first push so every commit carries it. It's also set in this repository's git config for future commits.
+- **User-Agent** now names the repository, as SPEC §6 planned.
+- **Not published:** `data/raw/` (API caches), `data/gpx/` (recordings) and `export/` (print files) are gitignored.
 
 ## 2026-12-11 — Phase 4a: plan, GPX pipeline, recording check, portfolio page
 
