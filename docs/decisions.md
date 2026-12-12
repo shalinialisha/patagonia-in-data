@@ -9,7 +9,7 @@ Context, decision, alternatives, why. Newest first.
 - **Daylight with real dates:** waits for the itinerary. Layout chosen (2026-12-11): only my days in each place, one ring per day, as SPEC §3 says. Until then the poster keeps its marked placeholder January.
 - **Recording dry run:** waits for a test walk with the app you'll use on the trail (`docs/recording.md`).
 
-## 2026-12-11 — Phase 4a: plan, GPX pipeline, recording check
+## 2026-12-11 — Phase 4a: plan, GPX pipeline, recording check, portfolio page
 
 ### Agreed before starting
 
@@ -36,6 +36,15 @@ Context, decision, alternatives, why. Newest first.
 - **Output:** `data/processed/tracks/<trail>.json`, points thinned to every ~10 m (270 KB for the synthetic 6 h 40 min walk). GPX files stay in gitignored `data/gpx/`, and track files get committed only after you OK it.
 - **`gpx-check` prints no coordinates:** a test walk usually starts at home, and the output may be pasted into a chat.
 - **Tests:** 10 new, offline, on made-up lines (straight and zigzag) and walks; 49 pass.
+
+### Portfolio page draft: `portfolio/index.html`
+
+- **Where:** in this repo, as you chose. It's a static page with no JavaScript, set in the posters' paper, ink and IBM Plex (the sketches' self-hosted fonts). Serve the repo root (`python -m http.server`) and open `/portfolio/`. Moving it to shalinialisha.github.io later means copying the folder plus `sketches/shared/fonts.css` and its font files.
+- **Images:** `scripts/portfolio_images.sh` turns the 300 dpi PNG previews in `export/` (rendered from the PDFs) into 1600 px wide sRGB JPEGs with macOS's `sips`, so no new tool or dependency. Six posters, 2.1 MB in all, committed because `export/` is gitignored.
+- **Text:** first person. Every number comes from the posters, `summary.md` or this log: Grey's 1,036 vs 547 m of gain, park distances up to 12% off, 252 of 310 gusty days. Credits use the posters' exact wording, with links where Open-Meteo asks for one.
+- **Marked tweak:** `--columns`, posters per row.
+- **Checked:** rendered in headless Chrome at 1280 px (three per row) and 540 px (one per row). Plex loads and nothing overflows. At 400 px, headless Chrome laid out wider than its window, so that width wasn't checked.
+- **Left for after the trip:** the "After the trip" section says what will come. It has no placeholder images.
 
 ## 2026-11-14 — Round 2 approved
 
