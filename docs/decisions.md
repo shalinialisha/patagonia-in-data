@@ -5,7 +5,37 @@ Context, decision, alternatives, why. Newest first.
 ## Open questions
 
 - **Du Bois edition:** lettering it in capitals with a centered title, as Du Bois's plates are, is dropped for now at your request (2026-11-14). The draft keeps the series' Plex type and left-aligned header.
-- **Phase 3:** every poster in the set is approved as drawn (entry below). You chose more rounds of changes before merging `phase-3` into main (2026-11-14), so the merge waits for you to say the rounds are done.
+- **Phase 3:** every poster in the set is approved as drawn (entry below). You chose more rounds of changes before merging `phase-3` into main (2026-11-14), so the merge waits for you to say the rounds are done. On 2026-12-11 you left the merge unticked; `phase-4` branches from `phase-3`.
+- **Daylight with real dates:** waits for the itinerary. Layout chosen (2026-12-11): only my days in each place, one ring per day, as SPEC §3 says. Until then the poster keeps its marked placeholder January.
+- **Recording dry run:** waits for a test walk with the app you'll use on the trail (`docs/recording.md`).
+
+## 2026-12-11 — Phase 4a: plan, GPX pipeline, recording check
+
+### Agreed before starting
+
+- Phase 4 needs tracks from the trip, so Phase 4a is the part that can be done before leaving: a GPX pipeline with offline tests, a recording dry run with a checklist, and a draft portfolio page in this repo. Your answers on 2026-12-11: GPX pipeline, dry run and Daylight dates yes; merge not ticked; no dates yet; Daylight "only my days"; portfolio page now, in this repo.
+- Branch `phase-4`, from `phase-3`.
+
+### GPX pipeline: `pipeline/gpx.py`, `cli tracks`, `cli gpx-check`
+
+- **Reading:** Python's built-in XML parser, so no new dependency. GPX 1.0 and 1.1; times converted to UTC; each `<trkseg>` kept as a segment number.
+- **Privacy clip:** keep the stretch from the first to the last point within 50 m of the planned line (`CORRIDOR_M`, the same 50 m the OSM line's ends must snap within). The walk between lodging and the trailhead is cut before anything is written.
+  - Alternative: cut at 50 m around the trail's two ends. Rejected: a hike that joins the trail in the middle (from Campamento Italiano, say) would lose everything before the far end.
+- **Matching:** the closest spot on the planned line, on a flat local map (the Line poster's projection), searched in order from the previous match.
+  - Found by the switchback test: "closest spot within a window" crept onto the next leg near a turn and ended 45 m too far along (235 m for a walker at 190 m).
+  - Now a spot pays one meter of score for every meter it lies along the line beyond 3 × the straight step between fixes.
+  - Alternative: a full map-matching model (hidden Markov). More than these trails need.
+- **Stops:** 2 minutes or more within 25 m of one spot (`STOP_MIN_S` is the marked tweak). Moving time is elapsed time minus stops. A stop includes the last ~25 m walked into it (about 20 s at walking pace).
+- **Pace:** minutes per km for each km of the planned line, out and back separately, so it lines up with the Range profiles. A km with under 250 m covered gets no pace. A last piece under 500 m joins the km before it (Laguna de los Tres: 10–11.1 km), so no thin sliver ends up with a noisy pace.
+- **Distance:** `out_km` and `back_km` measure how far along the line I went, not the sum of GPS steps.
+  - Checked on a throwaway synthetic walk along Laguna de los Tres: 1 s fixes with 4 m random error in each direction, out and back with a 30 min stop. It was never saved.
+  - Adding up steps gave 149–173 km for a 22.2 km walk. Counting along-line progress in 10 m steps still gave 39 km. Out and back along the line gave 11.1 + 11.1.
+  - In the same run, 24,009 points matched in 0.5 s, and pace came out at 16.3–17.0 min/km for a true 16.7.
+- **Jumps** in `gpx-check` are steps over 50 m faster than 20 km/h. The first version counted every step over 20 km/h, and 1 s GPS wobble alone made 15,010 of them on the synthetic walk.
+- **Extensions** (Mirador Maestri) join the line after the trail's end, as on the Range km axis; `reached` says which ends I got to.
+- **Output:** `data/processed/tracks/<trail>.json`, points thinned to every ~10 m (270 KB for the synthetic 6 h 40 min walk). GPX files stay in gitignored `data/gpx/`, and track files get committed only after you OK it.
+- **`gpx-check` prints no coordinates:** a test walk usually starts at home, and the output may be pasted into a chat.
+- **Tests:** 10 new, offline, on made-up lines (straight and zigzag) and walks; 49 pass.
 
 ## 2026-11-14 — Round 2 approved
 

@@ -1,9 +1,14 @@
-"""Run the pipeline: python -m pipeline.cli fetch | compute | all
+"""Run the pipeline: python -m pipeline.cli fetch | compute | all | tracks | gpx-check FILE...
 
-fetch    make sure every API response we need is cached in data/raw/
-         (only missing ones are requested)
-compute  build data/processed/ from the cache alone; never touches the network
-all      fetch, then compute
+fetch      make sure every API response we need is cached in data/raw/
+           (only missing ones are requested)
+compute    build data/processed/ from the cache alone; never touches the network
+all        fetch, then compute
+tracks     line up my GPS recordings (data/gpx/, named under each trail's
+           `gpx:` key in the config) with the processed trails, into
+           data/processed/tracks/; offline
+gpx-check  is a recording good enough for the posters? (the dry run before
+           the trip, docs/recording.md); prints no coordinates
 """
 
 from __future__ import annotations
@@ -11,18 +16,21 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import sys
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import yaml
 
-from pipeline import cache, daylight, elevation, osm, weather
+from pipeline import cache, daylight, elevation, gpx, osm, weather
 from pipeline.geo import haversine_m, line_length_m, resample
 from pipeline.profile import moving_average, profile_stats
 
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG = ROOT / "config" / "trails.yaml"
 PROCESSED = ROOT / "data" / "processed"
+GPX_DIR = ROOT / "data" / "gpx"  # my recordings; git ignores this folder
 PHASE0_TOLERANCE_KM = 0.05  # warn if a line drifts from what you confirmed
 
 
@@ -299,6 +307,80 @@ def summary_markdown(trails: list[dict[str, Any]], weather_out: list[dict[str, A
     return "\n".join(lines) + "\n"
 
 
+# --- my GPS tracks (after the trip) -------------------------------------------
+
+
+def _duration(seconds: float) -> str:
+    minutes = round(seconds / 60)
+    return f"{minutes // 60} h {minutes % 60:02d} min" if minutes >= 60 else f"{minutes} min"
+
+
+def build_tracks(config: dict[str, Any], gpx_dir: Path = GPX_DIR, processed: Path = PROCESSED) -> int:
+    """One track file per trail whose config names a `gpx:` recording.
+
+    Reads the processed trail (run compute first). Returns how many failed.
+    """
+    listed = [t for t in config["trails"] if t.get("gpx")]
+    if not listed:
+        print("No trail in config/trails.yaml names a `gpx:` recording yet (see docs/recording.md).")
+        return 0
+    failed = 0
+    for t in listed:
+        if not t["profile"]:
+            print(f"{t['id']}: map-only piece; tracks over its walkways aren't drawn yet, skipped")
+            continue
+        trail = json.loads((processed / "trails" / f"{t['id']}.json").read_text())
+        tz = ZoneInfo(config["regions"][t["region"]]["timezone"])
+        try:
+            out = gpx.track(gpx.read_gpx(gpx_dir / t["gpx"]), trail, tz, t["gpx"])
+        except ValueError as e:
+            print(f"{t['id']}: {e}")
+            failed += 1
+            continue
+        path = processed / "tracks" / f"{t['id']}.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")) + "\n")
+        timing = ""
+        if out["elapsed_s"] is not None:
+            timing = f", moving {_duration(out['moving_s'])} of {_duration(out['elapsed_s'])}, {len(out['stops'])} stops"
+        print(
+            f"{t['id']} ({out['date']}): {out['out_km']} km out and {out['back_km']} km back along the line, "
+            f"reached km {out['farthest_m'] / 1000:.2f} of {out['line_m'] / 1000:.2f}{timing}, "
+            f"off the line {out['off_line_m']['median']} m (median)"
+        )
+        for msg in out["warnings"]:
+            print(f"WARNING {t['id']}: {msg}")
+    return failed
+
+
+def print_check(path: Path) -> bool:
+    """Print the recording check for one GPX file. True if the pipeline can use it."""
+    report = gpx.check_recording(gpx.read_gpx(path))
+    facts = report["facts"]
+    print(path)
+    if facts.get("creator"):
+        print(f"  made by: {facts['creator']}")
+    if "points" in facts:
+        print(f"  {facts['points']} points in {facts['segments']} segment(s), {facts['recorded_km']} km recorded")
+    if "start" in facts:
+        start, end = facts["start"].astimezone(), facts["end"].astimezone()  # this computer's time zone
+        print(
+            f"  recorded {start:%Y-%m-%d %H:%M} to {end:%H:%M} ({_duration(facts['elapsed_s'])}), "
+            f"moving {_duration(facts['moving_s'])}, {facts['stops']} stops"
+        )
+    marks = {"ok": "✓", "warn": "!", "fail": "✗"}
+    for status, message in report["checks"]:
+        print(f"  {marks[status]} {message}")
+    statuses = {status for status, _ in report["checks"]}
+    if "fail" in statuses:
+        print("  → not usable as it is")
+    elif "warn" in statuses:
+        print("  → usable; fix the ! lines before the trip if you can")
+    else:
+        print("  → ready for the trip")
+    return "fail" not in statuses
+
+
 # --- main -------------------------------------------------------------------
 
 
@@ -336,9 +418,17 @@ def build(config: dict[str, Any], write: bool) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["fetch", "compute", "all"])
+    commands = parser.add_subparsers(dest="command", required=True)
+    for name in ("fetch", "compute", "all", "tracks"):
+        commands.add_parser(name)
+    commands.add_parser("gpx-check").add_argument("files", nargs="+", type=Path)
     args = parser.parse_args()
+    if args.command == "gpx-check":
+        usable = [print_check(f) for f in args.files]
+        sys.exit(0 if all(usable) else 1)
     config = load_config()
+    if args.command == "tracks":
+        sys.exit(1 if build_tracks(config) else 0)
     if args.command in ("fetch", "all"):
         cache.set_offline(False)
         build(config, write=False)
